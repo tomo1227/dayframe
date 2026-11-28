@@ -22,7 +22,6 @@ public enum MarkdownParser {
       case .heading(let title):
         descriptionTaskId = nil
         plan.title = title
-        if let parsed = parseDate(plan.title, relativeTo: date) { plan.date = parsed }
       case .section(let title):
         descriptionTaskId = nil
         let identity = UUID()

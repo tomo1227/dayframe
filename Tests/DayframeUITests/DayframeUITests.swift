@@ -42,7 +42,7 @@ final class DayframeUITests: XCTestCase {
       return pixel.prefix(3).map(Int.init).reduce(0, +) / 3
     }
 
-    func testMarkdownRestoresMissingDateHeadingAboveExistingPlan() throws {
+    func testMarkdownOmitsDateHeadingFromEditableMarkdown() throws {
       let app = XCUIApplication()
       app.launchArguments = [
         "--ui-testing", "--headerless-plan", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
@@ -54,10 +54,12 @@ final class DayframeUITests: XCTestCase {
       markdown.tap()
       let editor = app.textViews["markdown-editor"]
       XCTAssertTrue(editor.waitForExistence(timeout: 5))
-      let today = Date.now.formatted(
-        Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
       let value = try XCTUnwrap(editor.value as? String)
-      XCTAssertTrue(value.hasPrefix("# \(today)\n\n- [ ] Pack lunch"), value)
+      XCTAssertTrue(value.hasPrefix("- [ ] Pack lunch"), value)
+      XCTAssertFalse(
+        value.contains(
+          "# \(Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()))"
+        ), value)
 
       app.segmentedControls.buttons["Plan"].tap()
       XCTAssertTrue(app.buttons["task-completion-Pack lunch"].waitForExistence(timeout: 5))

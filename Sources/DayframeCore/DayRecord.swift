@@ -27,21 +27,26 @@ public final class DayRecord {
   }
 
   public var markdownForEditing: String {
-    var fenced = false
-    for raw in markdown.components(separatedBy: "\n") {
-      switch MarkdownLine.read(raw) {
-      case .fence: fenced.toggle()
-      case .heading where !fenced: return markdown
-      default: break
-      }
+    var lines = markdown.components(separatedBy: "\n")
+    if lines.first == "# \(dayKey)" {
+      lines.removeFirst()
+      while lines.first?.isEmpty == true { lines.removeFirst() }
     }
-    let template = Self.markdownTemplate(for: dayKey)
-    return markdown.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-      ? template : template + markdown
+    return lines.joined(separator: "\n")
   }
 
   static func markdownTemplate(for dayKey: String) -> String {
     "# \(dayKey)\n\n"
+  }
+
+  static func storingMarkdown(_ markdown: String, dayKey: String) -> String {
+    var lines = markdown.components(separatedBy: "\n")
+    let trimmed = lines.first?.trimmingCharacters(in: .whitespaces)
+    if trimmed?.hasPrefix("# ") == true, trimmed?.count ?? 0 > 2 {
+      lines.removeFirst()
+      while lines.first?.isEmpty == true { lines.removeFirst() }
+    }
+    return markdownTemplate(for: dayKey) + lines.joined(separator: "\n")
   }
 
   public var hasPlanContent: Bool {
@@ -49,8 +54,12 @@ public final class DayRecord {
   }
 
   static func hasPlanContent(markdown: String, dayKey: String) -> Bool {
-    let text = markdown.trimmingCharacters(in: .whitespacesAndNewlines)
-    return !text.isEmpty && text != "# \(dayKey)"
+    var lines = markdown.components(separatedBy: "\n")
+    if lines.first == "# \(dayKey)" {
+      lines.removeFirst()
+      while lines.first?.isEmpty == true { lines.removeFirst() }
+    }
+    return !lines.joined().trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
   }
 
   public func update(markdown: String, plan: DailyPlan) throws {

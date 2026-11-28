@@ -27,8 +27,9 @@ public final class DayRepository {
   @discardableResult
   public func save(_ record: DayRecord, markdown: String, plan: DailyPlan) throws -> Bool {
     let key = DayRecord.key(for: plan.date)
+    let normalized = DayRecord.storingMarkdown(markdown, dayKey: key)
     let isDraft = record.modelContext == nil
-    if isDraft && !DayRecord.hasPlanContent(markdown: markdown, dayKey: key) { return false }
+    if isDraft && !DayRecord.hasPlanContent(markdown: normalized, dayKey: key) { return false }
     if isDraft || key != record.dayKey {
       guard try !records(for: key).contains(where: { $0.id != record.id }) else {
         throw DayConflictError.existingDay(key)
@@ -39,7 +40,7 @@ public final class DayRepository {
       record.date = replacement.date
       record.dayKey = replacement.dayKey
     }
-    try record.update(markdown: markdown, plan: plan)
+    try record.update(markdown: normalized, plan: plan)
     if isDraft { context.insert(record) }
     try context.save()
     return true

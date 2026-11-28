@@ -21,21 +21,19 @@ struct StorageTests {
     #expect(try repository.day(for: date, draftBody: "## Evening\n").markdown == edited)
   }
 
-  @Test func editingShowsDateWhenNoHeadingExistsWithoutChangingTheStoredSource() {
+  @Test func editingStripsTheDateHeadingWithoutChangingTheStoredSource() {
     let record = DayRecord(date: .now)
-    let template = "# \(record.dayKey)\n\n"
-    #expect(record.markdownForEditing == template)
+    #expect(record.markdownForEditing.isEmpty)
     #expect(record.markdown.isEmpty)
 
     let body = "## Work\n- Task\n\n```\n# Example\n```\n"
     record.markdown = body
-    #expect(record.markdownForEditing == template + body)
+    #expect(record.markdownForEditing == body)
     #expect(record.markdown == body)
 
-    for source in [template + body, "# Custom title\n\n" + body] {
-      record.markdown = source
-      #expect(record.markdownForEditing == source)
-    }
+    record.markdown = "# \(record.dayKey)\n\n" + body
+    #expect(record.markdownForEditing == body)
+    #expect(record.markdown == "# \(record.dayKey)\n\n" + body)
   }
 
   @Test func openingEmptyDayDoesNotSaveUntilItHasContent() throws {
@@ -95,7 +93,7 @@ struct StorageTests {
       try drafts.contains { try String(contentsOf: $0.url, encoding: .utf8) == olderMarkdown })
   }
 
-  @Test func changingDateCannotOverwriteAnotherPlan() throws {
+  @Test func movingADayOntoAnotherDayCannotOverwriteIt() throws {
     let schema = Schema([DayRecord.self])
     let container = try ModelContainer(
       for: schema,
@@ -105,17 +103,20 @@ struct StorageTests {
     let today = try repository.day(for: .now)
     let tomorrowDate = try #require(Calendar.current.date(byAdding: .day, value: 1, to: .now))
     let tomorrow = try repository.day(for: tomorrowDate)
-    let tomorrowMarkdown = tomorrow.markdown + "- Keep this task"
     try repository.save(
-      tomorrow, markdown: tomorrowMarkdown,
-      plan: MarkdownParser.parse(tomorrowMarkdown, date: tomorrowDate, dayId: tomorrow.id))
-    let source = "# \(tomorrow.dayKey)\n- Changed"
+      tomorrow, markdown: "- Keep this task",
+      plan: MarkdownParser.parse("- Keep this task", date: tomorrowDate, dayId: tomorrow.id))
+    try repository.save(
+      today, markdown: "- Move me",
+      plan: MarkdownParser.parse("- Move me", date: .now, dayId: today.id))
+    var moved = today.plan
+    moved.date = tomorrowDate
     let original = today.markdown
     #expect(throws: DayConflictError.self) {
-      try repository.save(today, markdown: source, plan: MarkdownParser.parse(source, date: .now))
+      try repository.save(today, markdown: today.markdownForEditing, plan: moved)
     }
-    #expect(today.markdown == original)
-    #expect(tomorrow.markdown != source)
+    #expect(today.markdown == "# \(today.dayKey)\n\n- Move me")
+    #expect(tomorrow.markdown == "# \(tomorrow.dayKey)\n\n- Keep this task")
   }
   @Test func civilDateSurvivesTimeZoneChange() throws {
     var tokyo = Calendar(identifier: .gregorian)
@@ -148,7 +149,7 @@ struct StorageTests {
     }
     let reopened = try StorageBootstrap.open(at: url)
     let record = try DayRepository(context: ModelContext(reopened.container)).day(for: date)
-    #expect(record.markdown == source)
+    #expect(record.markdown == "# \(record.dayKey)\n\n## Work\n- [x] Ship Dayframe\n")
     #expect(record.plan.tasks.first?.id == identity)
     #expect(record.plan.tasks.first?.isCompleted == true)
   }
