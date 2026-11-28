@@ -32,7 +32,7 @@ struct DaySidebar: View {
               Spacer()
               if calendar.isDate(record.displayDate(calendar: calendar), inSameDayAs: selectedDate)
               {
-                Image(systemName: "circle.fill").font(.caption)
+                Image(systemName: "circle.fill").font(.system(size: 6))
                   .foregroundStyle(.tint)
                   .accessibilityHidden(true)
               }

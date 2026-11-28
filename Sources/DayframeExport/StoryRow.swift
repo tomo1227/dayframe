@@ -10,10 +10,17 @@ struct StoryRow: View {
         if !entry.isCode {
           Text(entry.time ?? (entry.isContinuation ? "↳" : "—"))
             .font(.custom("Menlo-Regular", fixedSize: options.bodySize(10)))
+            .foregroundStyle(options.template.accent ?? options.foreground)
             .minimumScaleFactor(0.65)
             .lineLimit(1)
           Image(systemName: entry.isCompleted ? "checkmark.circle.fill" : "circle")
-            .font(.system(size: options.bodySize(10))).accessibilityHidden(true)
+            .font(.system(size: options.bodySize(10)))
+            .foregroundStyle(
+              entry.isCompleted
+                ? (options.template.accent ?? options.foreground)
+                : options.foreground
+            )
+            .accessibilityHidden(true)
         }
       }
       .frame(width: StoryAspectRatio.rowMarkerWidth, alignment: .leading)

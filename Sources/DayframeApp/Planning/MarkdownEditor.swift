@@ -12,7 +12,9 @@ struct MarkdownEditor: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       Label("Markdown", systemImage: "text.alignleft")
-        .font(.headline).padding(DayframeStyle.spacing)
+        .font(DayframeStyle.japaneseHeading(size: 15, relativeTo: .headline))
+        .foregroundStyle(.secondary)
+        .padding(DayframeStyle.spacing)
       Divider()
       editor
         .font(DayframeStyle.japaneseBody()).padding(12)

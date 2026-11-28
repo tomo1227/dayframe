@@ -20,6 +20,7 @@ public struct StoryCanvas: View {
       HStack {
         Text(plan.date.formatted(.dateTime.weekday(.wide).locale(locale)).uppercased())
           .font(.custom(StoryFont.sans.postScriptName, fixedSize: 10))
+          .kerning(1.5)
         Spacer()
         Image(systemName: "sun.max").font(.system(size: 16)).accessibilityHidden(true)
       }
@@ -32,7 +33,9 @@ public struct StoryCanvas: View {
         )
         .lineLimit(2).minimumScaleFactor(0.65)
         .padding(.bottom, 8)
-      Rectangle().fill(options.foreground).frame(height: options.template == .editorial ? 2 : 0.5)
+      // 額縁の縁 — the full-width rule the day is hung from.
+      Rectangle().fill(options.template.accent ?? options.foreground)
+        .frame(height: options.template == .editorial ? 2 : 0.5)
         .padding(.bottom, 18)
       VStack(alignment: .leading, spacing: 0) {
         ForEach(page.entries) { entry in StoryRow(entry: entry, options: options) }
@@ -43,6 +46,7 @@ public struct StoryCanvas: View {
           Image(systemName: "checkmark.circle").accessibilityHidden(true)
           Text("\(plan.completedCount) / \(plan.tasks.count)")
         }
+        .foregroundStyle(options.template.accent ?? options.foreground)
         .font(.custom("HelveticaNeue", fixedSize: 11)).padding(.bottom, 12)
       }
       HStack {

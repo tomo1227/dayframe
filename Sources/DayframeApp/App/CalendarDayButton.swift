@@ -3,6 +3,7 @@ import SwiftUI
 
 struct CalendarDayButton: View {
   @Environment(\.calendar) private var calendar
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.locale) private var locale
   let date: Date
   let selectedDate: Date
@@ -10,15 +11,24 @@ struct CalendarDayButton: View {
 
   var body: some View {
     let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
+    let isToday = calendar.isDateInToday(date)
     Button(action: openDay) {
       Text(date, format: dateFormat.day())
         .monospacedDigit()
-        .fontWeight(isSelected || calendar.isDateInToday(date) ? .bold : .regular)
+        .fontWeight(isSelected || isToday ? .bold : .regular)
+        .foregroundStyle(isToday ? AnyShapeStyle(DayframeStyle.accent(in: colorScheme)) : AnyShapeStyle(.primary))
         .minimumScaleFactor(0.6)
         .lineLimit(1)
         .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, minHeight: 44)
-        .background(isSelected ? Color.accentColor.opacity(0.22) : .clear, in: .circle)
+        .overlay {
+          // The selected day becomes a clock face: a thin 藍 ring.
+          Circle()
+            .strokeBorder(
+              isSelected ? AnyShapeStyle(DayframeStyle.accent(in: colorScheme)) : AnyShapeStyle(.clear),
+              lineWidth: 1.5
+            )
+        }
         .contentShape(.rect)
     }
     .buttonStyle(.plain)
