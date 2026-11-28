@@ -41,8 +41,20 @@ public final class DayRecord {
 
   static func storingMarkdown(_ markdown: String, dayKey: String) -> String {
     var lines = markdown.components(separatedBy: "\n")
+    var fenced = false
+    for index in lines.indices {
+      let line = lines[index]
+      let trimmed = line.trimmingCharacters(in: .whitespaces)
+      if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+        fenced.toggle()
+      } else if !fenced, trimmed.hasPrefix("# "),
+        trimmed.dropFirst(2).trimmingCharacters(in: .whitespaces) != dayKey
+      {
+        lines[index] = "## " + line.dropFirst(2)
+      }
+    }
     let trimmed = lines.first?.trimmingCharacters(in: .whitespaces)
-    if trimmed?.hasPrefix("# ") == true, trimmed?.count ?? 0 > 2 {
+    if trimmed == "# \(dayKey)" {
       lines.removeFirst()
       while lines.first?.isEmpty == true { lines.removeFirst() }
     }

@@ -28,13 +28,6 @@ struct PlanTimeline: View {
         Text(session.plan.date, format: .dateTime.month(.wide).day().year().locale(locale))
           .font(DayframeStyle.japaneseHeading(size: 34, relativeTo: .largeTitle))
           .foregroundStyle(DayframeStyle.ink(in: colorScheme))
-        if !session.plan.title.isEmpty,
-          MarkdownParser.parseDate(session.plan.title, relativeTo: session.record.displayDate())
-            == nil
-        {
-          Text(session.plan.title)
-            .font(DayframeStyle.japaneseHeading(size: 22, relativeTo: .title2))
-        }
         ProgressView(value: session.plan.progress)
           .progressViewStyle(RailProgressStyle())
           .accessibilityLabel("Completion")

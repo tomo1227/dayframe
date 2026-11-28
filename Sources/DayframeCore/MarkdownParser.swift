@@ -10,6 +10,7 @@ public enum MarkdownParser {
     var sectionId: UUID?
     var descriptionTaskId: UUID?
     var fenced = false
+    let dayKey = DayRecord.key(for: date)
     for (lineNumber, raw) in lines.enumerated() {
       let line = MarkdownLine.read(raw)
       if case .fence = line {
@@ -19,10 +20,9 @@ public enum MarkdownParser {
       }
       if fenced { continue }
       switch line {
-      case .heading(let title):
-        descriptionTaskId = nil
-        plan.title = title
-      case .section(let title):
+      // Heading level 1 is a section too, except the date heading, which the
+      // day template owns; it falls through to the default case and is skipped.
+      case .heading(let title) where title != dayKey, .section(let title):
         descriptionTaskId = nil
         let identity = UUID()
         plan.sections.append(

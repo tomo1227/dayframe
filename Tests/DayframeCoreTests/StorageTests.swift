@@ -136,7 +136,7 @@ struct StorageTests {
     defer { try? FileManager.default.removeItem(at: directory) }
     let url = directory.appending(path: "dayframe.store")
     let date = Date.now
-    let source = "# Today\n## Work\n- [x] Ship Dayframe\n"
+    let source = "# \(DayRecord.key(for: date))\n## Work\n- [x] Ship Dayframe\n"
     var identity: UUID?
     do {
       let storage = try StorageBootstrap.open(at: url)
@@ -152,5 +152,27 @@ struct StorageTests {
     #expect(record.markdown == "# \(record.dayKey)\n\n## Work\n- [x] Ship Dayframe\n")
     #expect(record.plan.tasks.first?.id == identity)
     #expect(record.plan.tasks.first?.isCompleted == true)
+  }
+
+  @Test func headingLevelOneIsParsedAsSection() {
+    let source = "# Custom\n- Task\n"
+    let plan = MarkdownParser.parse(source, date: .now)
+    #expect(plan.sections.map(\.title) == ["Custom"])
+    #expect(plan.tasks.count == 1)
+    #expect(plan.tasks[0].sectionId == plan.sections[0].id)
+  }
+
+  @Test func dateHeadingIsNotASection() {
+    let source = "# \(DayRecord.key(for: .now))\n## Work\n- Task\n"
+    let plan = MarkdownParser.parse(source, date: .now)
+    #expect(plan.sections.map(\.title) == ["Work"])
+  }
+
+  @Test func storingMarkdownPromotesHeadingLevelOneToSection() {
+    let dayKey = DayRecord.key(for: .now)
+    let source = "# Custom\n- Task\n\n```\n# Not A Heading\n```\n"
+    #expect(
+      DayRecord.storingMarkdown(source, dayKey: dayKey)
+        == "# \(dayKey)\n\n## Custom\n- Task\n\n```\n# Not A Heading\n```\n")
   }
 }
