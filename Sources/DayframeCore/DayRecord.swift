@@ -35,7 +35,7 @@ public final class DayRecord {
     return lines.joined(separator: "\n")
   }
 
-  static func markdownTemplate(for dayKey: String) -> String {
+  public static func markdownTemplate(for dayKey: String) -> String {
     "# \(dayKey)\n\n"
   }
 

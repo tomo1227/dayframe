@@ -30,6 +30,7 @@ struct DayRootView: View {
     }
     .task { loadDay() }
     .onChange(of: selectedRecordIDs) { loadDay() }
+    .onChange(of: draftTemplate) { applyDraftTemplate() }
     .onChange(of: record?.dayKey) {
       if let record, record.dayKey != selectedDayKey {
         selectedDate = record.displayDate(calendar: calendar)
@@ -65,5 +66,15 @@ struct DayRootView: View {
       record = nil
       loadError = error.localizedDescription
     }
+  }
+
+  private func applyDraftTemplate() {
+    guard let record, record.modelContext == nil,
+      PlanDraftTemplate.allCases.map({ $0.body(locale: locale) })
+        .contains(record.markdownForEditing)
+    else { return }
+    record.markdown =
+      DayRecord.markdownTemplate(for: record.dayKey)
+      + draftTemplate.body(locale: locale)
   }
 }
