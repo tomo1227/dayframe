@@ -36,15 +36,56 @@ struct PlanTimeline: View {
         if session.plan.tasks.isEmpty {
           ContentUnavailableView("An open day", systemImage: "sun.max", description: Text(""))
         }
-        TaskGroup(title: String(localized: "Timeline"), tasks: timed, session: session, edit: edit)
+        TaskGroup(
+          title: String(localized: "Timeline"), collectionID: "timed", tasks: timed,
+          session: session, edit: edit)
         if !untimed.isEmpty {
           TaskGroup(
-            title: String(localized: "Anytime"), tasks: untimed, session: session, edit: edit)
+            title: String(localized: "Anytime"), collectionID: "untimed", tasks: untimed,
+            session: session, edit: edit)
         }
       }
       .padding(DayframeStyle.margin).frame(maxWidth: 720)
       .frame(maxWidth: .infinity)
+      .reorderContainer(for: PlanTask.self, in: String.self, move: moveTasks)
     }
+    .swipeActionsContainer()
+  }
+
+  /// Applies a same-group reorder difference and rebuilds the full task order.
+  /// Cross-group moves are ignored: a task's group follows its scheduled time,
+  /// which dragging cannot change.
+  private func moveTasks(_ difference: ReorderDifference<UUID, String>) {
+    guard !session.isSelecting else { return }
+    let groups = ["timed", "untimed"]
+    guard
+      let sourceGroup = groups.first(where: { group in
+        difference.sources.allSatisfy { id in
+          session.plan.tasks.first { $0.id == id }.map { groupOf($0) == group } ?? false
+        }
+      }),
+      sourceGroup == difference.destination.collectionID
+    else { return }
+    let section = session.plan.tasks.filter { groupOf($0) == sourceGroup }
+    var reordered = section
+    difference.apply(to: &reordered)
+    guard reordered.map(\.id) != section.map(\.id) else { return }
+    var order: [PlanTask] = []
+    order.reserveCapacity(session.plan.tasks.count)
+    var sourceIndex = 0
+    for task in session.plan.tasks {
+      if groupOf(task) == sourceGroup {
+        order.append(reordered[sourceIndex])
+        sourceIndex += 1
+      } else {
+        order.append(task)
+      }
+    }
+    session.reorder(order)
+  }
+
+  private func groupOf(_ task: PlanTask) -> String {
+    task.scheduledTime == nil ? "untimed" : "timed"
   }
 }
 

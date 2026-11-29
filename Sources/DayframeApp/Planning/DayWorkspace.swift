@@ -30,6 +30,23 @@ struct DayWorkspace: View {
           Button("Export image", systemImage: "square.and.arrow.up", action: exportImage)
             .accessibilityIdentifier("export-image")
             .keyboardShortcut("e", modifiers: [.command, .shift])
+          if session.isSelecting {
+            Button("Done", action: session.stopSelecting)
+              .accessibilityIdentifier("done-selecting")
+            if !session.selectedTasks.isEmpty {
+              Button(
+                "Delete \(session.selectedTasks.count) tasks",
+                systemImage: "trash",
+                role: .destructive,
+                action: deleteSelected
+              )
+              .tint(.red)
+              .accessibilityIdentifier("delete-selected-tasks")
+            }
+          } else {
+            Button("Select", systemImage: "checkmark.circle", action: session.startSelecting)
+              .accessibilityIdentifier("select-tasks")
+          }
         }
         #if os(iOS)
           ToolbarOverflowMenu {
@@ -83,6 +100,12 @@ struct DayWorkspace: View {
 
   private func addTask() { taskDraft = TaskDraft() }
   private func edit(_ task: PlanTask) { taskDraft = TaskDraft(task: task) }
+  private func deleteSelected() {
+    let tasks = session.selectedTasks
+    guard !tasks.isEmpty else { return }
+    session.delete(tasks)
+    session.selection = []
+  }
   private func addSection() {
     editingSection = nil
     showingSection = true

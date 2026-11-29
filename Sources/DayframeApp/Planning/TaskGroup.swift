@@ -3,6 +3,8 @@ import SwiftUI
 
 struct TaskGroup: View {
   let title: String
+  /// Identifies this group inside the timeline's reorder container.
+  let collectionID: String
   let tasks: [PlanTask]
   let session: EditorSession
   let edit: (PlanTask) -> Void
@@ -16,6 +18,7 @@ struct TaskGroup: View {
       ForEach(Array(tasks.enumerated()), id: \.element.id) { index, task in
         TaskRow(task: task, session: session, edit: edit, rail: railSegment(index))
       }
+      .reorderable(collectionID: collectionID)
     }
   }
 

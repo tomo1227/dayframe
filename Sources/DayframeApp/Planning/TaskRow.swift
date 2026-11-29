@@ -21,33 +21,41 @@ struct TaskRow: View {
   let edit: (PlanTask) -> Void
   var rail: RailSegment = .none
 
+  private var isSelected: Bool { session.selection?.contains(task.id) == true }
+
   var body: some View {
     Group {
       if typeSize.isAccessibilitySize {
         VStack(alignment: .leading, spacing: 12) {
           HStack {
-            if let time = task.scheduledTime {
-              Text(time).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+            if session.isSelecting {
+              selectionButton
+            } else {
+              if let time = task.scheduledTime {
+                Text(time).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+              }
+              Spacer()
+              TaskCompletionButton(task: task, session: session)
             }
-            Spacer()
-            TaskCompletionButton(task: task, session: session)
-            TaskActionsMenu(task: task, session: session, edit: edit)
           }
           TaskContent(task: task, sectionTitle: sectionTitle)
         }
         .padding(.vertical, 12)
       } else {
         HStack(alignment: .top, spacing: DayframeStyle.spacing) {
-          Text(task.scheduledTime ?? "")
-            .font(.callout.monospacedDigit())
-            .foregroundStyle(.secondary)
-            .frame(width: timeWidth, alignment: .leading)
-            .padding(.top, 12)
-          TaskCompletionButton(task: task, session: session)
-            .padding(.leading, Self.railLaneWidth)
+          if session.isSelecting {
+            selectionButton
+          } else {
+            Text(task.scheduledTime ?? "")
+              .font(.callout.monospacedDigit())
+              .foregroundStyle(.secondary)
+              .frame(width: timeWidth, alignment: .leading)
+              .padding(.top, 12)
+            TaskCompletionButton(task: task, session: session)
+              .padding(.leading, Self.railLaneWidth)
+          }
           TaskContent(task: task, sectionTitle: sectionTitle)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
-          TaskActionsMenu(task: task, session: session, edit: edit)
         }
         .overlay(alignment: .topLeading) { railOverlay }
       }
@@ -56,6 +64,32 @@ struct TaskRow: View {
       Button("Edit task", systemImage: "pencil", action: editTask)
       Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
     }
+    .swipeActions(edge: .leading, allowsFullSwipe: false) {
+      Button("Edit task", systemImage: "pencil", action: editTask)
+    }
+    .swipeActions {
+      Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
+    }
+    .contentShape(Rectangle())
+    .onTapGesture { if session.isSelecting { session.toggleSelection(task) } }
+    .accessibilityAddTraits(session.isSelecting ? [.isButton] : [])
+  }
+
+  /// Replaces the time and completion controls while selection mode is on.
+  private var selectionButton: some View {
+    Button(
+      isSelected ? "Deselect task" : "Select task",
+      systemImage: isSelected ? "checkmark.circle.fill" : "circle",
+      action: { session.toggleSelection(task) }
+    )
+    .labelStyle(.iconOnly).font(.title3)
+    .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+    .frame(minWidth: 44, minHeight: 44)
+    .buttonStyle(.plain)
+    .accessibilityLabel(
+      Text(
+        "\(isSelected ? String(localized: "Deselect task") : String(localized: "Select task")), \(task.title)"
+      ))
   }
 
   /// The vertical timetable line runs from the first tick to the last; each
@@ -70,7 +104,7 @@ struct TaskRow: View {
     session.plan.sections.first { $0.id == task.sectionId }?.title
   }
   private func editTask() { edit(task) }
-  private func delete() { session.delete(task) }
+  private func delete() { session.delete([task]) }
 }
 
 private struct RailOverlay: View {

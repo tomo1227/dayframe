@@ -53,6 +53,17 @@ public final class DayRepository {
         sortBy: [SortDescriptor(\.updatedAt, order: .reverse), SortDescriptor(\.id)]))
   }
 
+  public func delete(_ record: DayRecord) throws -> Bool {
+    guard let context = record.modelContext else { return false }
+    if record.hasPlanContent {
+      try RecoveryArchive.save(
+        record.markdown, dayKey: record.dayKey, directory: recoveryDirectory)
+    }
+    context.delete(record)
+    try context.save()
+    return true
+  }
+
   private func reconcile(_ matches: [DayRecord], keeping winner: DayRecord) throws {
     guard matches.count > 1 else { return }
     let duplicates = matches.filter { $0.id != winner.id }

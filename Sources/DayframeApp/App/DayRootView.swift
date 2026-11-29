@@ -15,7 +15,9 @@ struct DayRootView: View {
 
   var body: some View {
     NavigationSplitView(preferredCompactColumn: $preferredColumn) {
-      DaySidebar(selectedDate: selectedDate, records: records, selectDate: selectDate)
+      DaySidebar(
+        selectedDate: selectedDate, records: records, selectDate: selectDate,
+        delete: deleteRecord)
     } detail: {
       if let record {
         DayWorkspace(record: record, context: context)
@@ -49,6 +51,19 @@ struct DayRootView: View {
     selectedDate = date
     loadDay()
     preferredColumn = .detail
+  }
+
+  private func deleteRecord(_ target: DayRecord) {
+    do {
+      guard try DayRepository(context: context).delete(target) else { return }
+    } catch {
+      loadError = error.localizedDescription
+      return
+    }
+    if record?.dayKey == target.dayKey {
+      record = nil
+      loadDay()
+    }
   }
 
   private func loadDay() {

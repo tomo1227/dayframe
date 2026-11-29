@@ -37,9 +37,22 @@ struct MarkdownEditingTests {
     let deleted = MarkdownEditing.deletingTask(first, in: source)
     #expect(!deleted.contains("Notes"))
     #expect(deleted.contains("- [x] Second"))
-    let moved = MarkdownEditing.movingTask(first, by: 1, plan: plan, in: source)
-    #expect(moved.contains("- [x] Second\n- [ ] 09:00 First\n  Notes"))
-    #expect(moved.contains("> Keep\n## Evening"))
+    let movedToEnd = MarkdownEditing.movingTask(first, to: nil, plan: plan, in: source)
+    #expect(movedToEnd.contains("- [x] Second\n- [ ] 09:00 First\n  Notes"))
+    #expect(movedToEnd.contains("> Keep\n## Evening"))
+    let second = plan.tasks[1]
+    let movedBeforeFirst = MarkdownEditing.movingTask(second, to: first, plan: plan, in: source)
+    #expect(movedBeforeFirst.contains("- [x] Second\n- [ ] 09:00 First\n  Notes"))
+    #expect(movedBeforeFirst.contains("> Keep\n## Evening"))
+  }
+
+  @Test func deletingMultipleTasksRemovesEachBlockOnce() {
+    let plan = MarkdownParser.parse(source, date: .now)
+    let deleted = MarkdownEditing.deletingTasks([plan.tasks[0], plan.tasks[1]], in: source)
+    #expect(!deleted.contains("First"))
+    #expect(!deleted.contains("Second"))
+    #expect(deleted.contains("> Keep"))
+    #expect(deleted.contains("- Dinner"))
   }
 
   @Test func addingToSectionAndValidatingTimes() {
@@ -62,7 +75,7 @@ struct MarkdownEditingTests {
     let edited = MarkdownEditing.replacingTask(
       first, title: "Updated", time: "", description: "Bring two", in: source)
     #expect(edited == "@note Standalone\n- [ ] Updated\n@note Bring two\n- Second\n@note Check in")
-    let moved = MarkdownEditing.movingTask(first, by: 1, plan: plan, in: source)
+    let moved = MarkdownEditing.movingTask(first, to: nil, plan: plan, in: source)
     #expect(moved == "@note Standalone\n- Second\n@note Check in\n- First\n@note Bring a charger")
     let deleted = MarkdownEditing.deletingTask(first, in: source)
     #expect(deleted == "@note Standalone\n- Second\n@note Check in")

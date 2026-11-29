@@ -38,6 +38,7 @@
 "New task" = "New task";
 "Edit task" = "Edit task";
 "Delete task" = "Delete task";
+"Delete day" = "Delete day";
 "New section" = "New section";
 "Edit section" = "Edit section";
 "Save" = "Save";
@@ -52,10 +53,11 @@
 "Mark complete" = "Mark complete";
 "Mark incomplete" = "Mark incomplete";
 "An open day" = "An open day";
-"Task actions" = "Task actions";
+"Select" = "Select";
+"Select task" = "Select task";
+"Deselect task" = "Deselect task";
+"Delete %lld tasks" = "Delete %lld tasks";
 "Plan actions" = "Plan actions";
-"Move up" = "Move up";
-"Move down" = "Move down";
 "Daily plan Markdown" = "Daily plan Markdown";
 "View" = "View";
 "Export image" = "Export image";

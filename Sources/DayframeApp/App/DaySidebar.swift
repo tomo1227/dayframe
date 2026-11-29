@@ -6,6 +6,7 @@ struct DaySidebar: View {
   let selectedDate: Date
   let records: [DayRecord]
   let selectDate: @MainActor @Sendable (Date) -> Void
+  let delete: @MainActor @Sendable (DayRecord) -> Void
 
   var body: some View {
     List {
@@ -37,9 +38,19 @@ struct DaySidebar: View {
                   .accessibilityHidden(true)
               }
             }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .contentShape(.rect)
           }
-          .buttonStyle(.plain).frame(minHeight: 44)
+          .buttonStyle(.plain)
           .accessibilityIdentifier("saved-day-\(record.dayKey)")
+          .contextMenu {
+            Button("Delete day", systemImage: "trash", role: .destructive) { delete(record) }
+          }
+          .swipeActions {
+            Button("Delete day", systemImage: "trash", role: .destructive) {
+              delete(record)
+            }
+          }
         }
       }
     }

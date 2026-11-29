@@ -38,6 +38,7 @@
 "New task" = "タスクを追加";
 "Edit task" = "タスクを編集";
 "Delete task" = "タスクを削除";
+"Delete day" = "日を削除";
 "New section" = "セクションを追加";
 "Edit section" = "セクションを編集";
 "Save" = "保存";
@@ -52,10 +53,11 @@
 "Mark complete" = "完了にする";
 "Mark incomplete" = "未完了にする";
 "An open day" = "これから始まる一日";
-"Task actions" = "タスクの操作";
+"Select" = "選択";
+"Select task" = "タスクを選択";
+"Deselect task" = "タスクの選択を解除";
+"Delete %lld tasks" = "%lld個のタスクを削除";
 "Plan actions" = "プランの操作";
-"Move up" = "上に移動";
-"Move down" = "下に移動";
 "Daily plan Markdown" = "デイリープランのMarkdown";
 "View" = "表示";
 "Export image" = "画像を書き出す";

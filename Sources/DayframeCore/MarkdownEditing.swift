@@ -57,10 +57,41 @@ public enum MarkdownEditing {
   }
 
   public static func deletingTask(_ task: PlanTask, in markdown: String) -> String {
+    deletingTasks([task], in: markdown)
+  }
+
+  /// Removes the task blocks in reverse source-line order so the ranges of
+  /// the remaining tasks stay valid until they are removed.
+  public static func deletingTasks(_ tasks: [PlanTask], in markdown: String) -> String {
+    var lines = markdown.components(separatedBy: "\n")
+    for task in tasks.sorted(by: { $0.sourceLine > $1.sourceLine }) {
+      guard let range = block(for: task, lines: lines) else { continue }
+      lines.removeSubrange(range)
+    }
+    return lines.joined(separator: "\n")
+  }
+
+  /// Moves a task's block so it sits before the destination task's block,
+  /// or to the end of its sibling group when the destination is nil.
+  public static func movingTask(
+    _ task: PlanTask, to destination: PlanTask?, plan: DailyPlan, in markdown: String
+  ) -> String {
+    if let destination, destination.id == task.id { return markdown }
     var lines = markdown.components(separatedBy: "\n")
     guard let range = block(for: task, lines: lines) else { return markdown }
-    lines.removeSubrange(range)
-    return lines.joined(separator: "\n")
+    let blockLines = Array(lines[range])
+    let insertion: Int
+    if let destination {
+      guard let destinationBlock = block(for: destination, lines: lines) else { return markdown }
+      insertion = destinationBlock.lowerBound
+    } else {
+      let siblings = plan.tasks.filter { $0.sectionId == task.sectionId }
+      guard let last = siblings.last, let lastBlock = block(for: last, lines: lines) else {
+        return markdown
+      }
+      insertion = lastBlock.upperBound
+    }
+    return inserting(blockLines, at: insertion, removing: range, in: markdown)
   }
 
   public static func addingTask(
@@ -78,23 +109,16 @@ public enum MarkdownEditing {
     return lines.joined(separator: "\n")
   }
 
-  public static func movingTask(
-    _ task: PlanTask, by offset: Int, plan: DailyPlan, in markdown: String
+  /// Removes `removing` from `lines`, then inserts `blockLines` before
+  /// `insertion`, keeping the insertion index valid when it sits after the
+  /// removed range.
+  private static func inserting(
+    _ blockLines: [String], at insertion: Int, removing: Range<Int>, in markdown: String
   ) -> String {
-    let siblings = plan.tasks.filter { $0.sectionId == task.sectionId }
-    guard let index = siblings.firstIndex(where: { $0.id == task.id }),
-      siblings.indices.contains(index + offset)
-    else { return markdown }
-    let other = siblings[index + offset]
     var lines = markdown.components(separatedBy: "\n")
-    guard let first = block(for: task, lines: lines), let second = block(for: other, lines: lines)
-    else { return markdown }
-    let lower = first.lowerBound < second.lowerBound ? first : second
-    let upper = first.lowerBound < second.lowerBound ? second : first
-    let lowerContent = Array(lines[lower])
-    let upperContent = Array(lines[upper])
-    lines.replaceSubrange(upper, with: lowerContent)
-    lines.replaceSubrange(lower, with: upperContent)
+    lines.removeSubrange(removing)
+    let index = insertion > removing.lowerBound ? insertion - removing.count : insertion
+    lines.insert(contentsOf: blockLines, at: index)
     return lines.joined(separator: "\n")
   }
 

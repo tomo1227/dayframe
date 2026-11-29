@@ -93,6 +93,36 @@ struct StorageTests {
       try drafts.contains { try String(contentsOf: $0.url, encoding: .utf8) == olderMarkdown })
   }
 
+  @Test func deletingADayArchivesItBeforeRemoval() throws {
+    let schema = Schema([DayRecord.self])
+    let container = try ModelContainer(
+      for: schema,
+      configurations: ModelConfiguration(
+        schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none))
+    let context = ModelContext(container)
+    let folder = URL.temporaryDirectory.appending(path: UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let repository = DayRepository(context: context, recoveryDirectory: folder)
+    let date = Date.now
+    #expect(try !repository.delete(DayRecord(date: date)))
+
+    let record = try repository.day(for: date, draftBody: "## Work\n")
+    let edited = record.markdown + "- Task"
+    try repository.save(record, markdown: edited, plan: MarkdownParser.parse(edited, date: date))
+    #expect(try repository.delete(record))
+    #expect(try context.fetchCount(FetchDescriptor<DayRecord>()) == 0)
+    let drafts = try RecoveryArchive.drafts(directory: folder)
+    #expect(
+      try drafts.contains { try String(contentsOf: $0.url, encoding: .utf8) == edited })
+
+    let empty = DayRecord(date: date, markdown: "# \(record.dayKey)\n\n")
+    context.insert(empty)
+    try context.save()
+    #expect(try repository.delete(empty))
+    #expect(try context.fetchCount(FetchDescriptor<DayRecord>()) == 0)
+    #expect(try RecoveryArchive.drafts(directory: folder).count == 1)
+  }
+
   @Test func movingADayOntoAnotherDayCannotOverwriteIt() throws {
     let schema = Schema([DayRecord.self])
     let container = try ModelContainer(
