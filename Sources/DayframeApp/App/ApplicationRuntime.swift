@@ -21,6 +21,8 @@ final class ApplicationRuntime {
         let arguments = ProcessInfo.processInfo.arguments
         if arguments.contains("--headerless-plan") {
           try seed("- [ ] Pack lunch\n", in: result)
+        } else if arguments.contains("--task-with-attachment") {
+          try seed("- [ ] Pack lunch\n  Bring a charger\n  @image photo.png\n", in: result)
         } else if arguments.contains("--sample-plan") {
           try seedSample(result)
         }

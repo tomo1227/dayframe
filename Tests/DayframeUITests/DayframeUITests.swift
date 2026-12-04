@@ -10,6 +10,44 @@ final class DayframeUITests: XCTestCase {
   }
 
   #if os(iOS)
+    func testTaskDetailKeepsImageAttachmentsSeparateFromLinks() throws {
+      let app = XCUIApplication()
+      app.launchArguments = [
+        "--ui-testing", "--task-with-attachment",
+        "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      ]
+      app.launch()
+
+      let task = app.buttons.matching(
+        NSPredicate(
+          format: "label == %@ AND identifier != %@",
+          "Open task details, Pack lunch", "task-completion-Pack lunch")
+      ).firstMatch
+      XCTAssertTrue(task.waitForExistence(timeout: 10))
+      task.tap()
+
+      let notes = app.descendants(matching: .any)["task-detail-notes"].firstMatch
+      XCTAssertTrue(notes.waitForExistence(timeout: 5))
+      XCTAssertEqual(notes.value as? String, "Bring a charger")
+      XCTAssertTrue(app.staticTexts["photo.png"].exists)
+      XCTAssertTrue(app.buttons["Add image"].exists)
+
+      app.buttons["Add link"].tap()
+      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
+      XCTAssertTrue(app.staticTexts["photo.png"].exists)
+
+      app.buttons["Save"].tap()
+      XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
+      task.tap()
+      XCTAssertTrue(notes.waitForExistence(timeout: 5))
+      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
+      XCTAssertTrue(app.staticTexts["photo.png"].exists)
+
+      app.buttons["Remove image"].tap()
+      XCTAssertFalse(app.staticTexts["photo.png"].exists)
+      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
+    }
+
     func testPlanActionsOmitMarkdownFileActionsManualSaveAndAppearance() {
       let app = XCUIApplication()
       app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]

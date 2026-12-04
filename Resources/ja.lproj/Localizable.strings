@@ -99,6 +99,7 @@
 "Open task details" = "タスクの詳細を開く";
 "Attachments" = "添付";
 "Add image" = "画像を追加";
+"Unable to add image" = "画像を追加できませんでした";
 "Remove image" = "画像を削除";
 "Add link" = "リンクを追加";
 "This plan was edited in another window. Your draft was saved in Dayframe/Recovered." = "別のウィンドウでこのプランが編集されました。下書きはDayframe/Recoveredに保存しました。";
