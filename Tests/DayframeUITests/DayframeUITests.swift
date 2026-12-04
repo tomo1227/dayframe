@@ -1,4 +1,3 @@
-import CoreImage
 import XCTest
 
 @MainActor
@@ -11,42 +10,17 @@ final class DayframeUITests: XCTestCase {
   }
 
   #if os(iOS)
-    func testAppearanceMenuSwitchesBetweenLightAndDark() throws {
+    func testPlanActionsOmitMarkdownFileActionsManualSaveAndAppearance() {
       let app = XCUIApplication()
       app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
       app.launch()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 10))
 
-      let overflow = app.buttons["TopOverflowBarButtonItem"]
-      let appearance = app.buttons["Appearance"]
-      for (label, expected) in [("Light", 255), ("Dark", 0)] {
-        overflow.tap()
-        XCTAssertTrue(appearance.waitForExistence(timeout: 5))
-        appearance.tap()
-        let option = app.buttons[label]
-        XCTAssertTrue(option.waitForExistence(timeout: 5))
-        option.tap()
-        XCTAssertTrue(option.waitForNonExistence(timeout: 5))
-        let brightness = try backgroundBrightness(in: app.screenshot())
-        XCTAssertEqual(brightness, expected, accuracy: 55, label)
+      app.buttons["TopOverflowBarButtonItem"].tap()
+      XCTAssertTrue(app.buttons["Template"].waitForExistence(timeout: 5))
+      for label in ["Import Markdown", "Export Markdown", "Save", "Appearance"] {
+        XCTAssertFalse(app.buttons[label].exists, label)
       }
-    }
-
-    private func backgroundBrightness(in screenshot: XCUIScreenshot) throws -> Int {
-      let image = try XCTUnwrap(CIImage(data: screenshot.pngRepresentation))
-      let extent = image.extent
-      let sample = extent.insetBy(dx: extent.width * 0.14, dy: extent.height * 0.25)
-      let averaged = image.applyingFilter(
-        "CIAreaAverage", parameters: ["inputExtent": CIVector(cgRect: sample)])
-      let colorSpace = try XCTUnwrap(CGColorSpace(name: CGColorSpace.sRGB))
-      var pixel = [UInt8](repeating: 0, count: 4)
-      pixel.withUnsafeMutableBytes { buffer in
-        guard let address = buffer.baseAddress else { return }
-        CIContext().render(
-          averaged, toBitmap: address, rowBytes: 4,
-          bounds: CGRect(x: 0, y: 0, width: 1, height: 1), format: .RGBA8, colorSpace: colorSpace)
-      }
-      return pixel.prefix(3).map(Int.init).reduce(0, +) / 3
     }
 
     func testMarkdownOmitsDateHeadingFromEditableMarkdown() throws {
@@ -139,6 +113,33 @@ final class DayframeUITests: XCTestCase {
       XCTAssertEqual(dateSize.value as? String, initialDateSize)
       dateSize.adjust(toNormalizedSliderPosition: 1)
       XCTAssertEqual(dateSize.value as? String, "150%")
+    }
+
+    func testSelectingPreferredTemplateReplacesSavedPlan() throws {
+      let app = XCUIApplication()
+      app.launchArguments = [
+        "--ui-testing", "--headerless-plan", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        "-newPlanTemplate", "daily",
+      ]
+      app.launch()
+
+      let markdown = app.segmentedControls.buttons["Markdown"]
+      XCTAssertTrue(markdown.waitForExistence(timeout: 10))
+      markdown.tap()
+      let editor = app.textViews["markdown-editor"]
+      XCTAssertTrue(editor.waitForExistence(timeout: 5))
+      XCTAssertTrue((editor.value as? String)?.contains("Pack lunch") == true)
+
+      app.buttons["More"].tap()
+      let templates = app.buttons["Template"]
+      XCTAssertTrue(templates.waitForExistence(timeout: 5))
+      templates.tap()
+      let daily = app.buttons["Morning, afternoon, evening"]
+      XCTAssertTrue(daily.waitForExistence(timeout: 5))
+      daily.tap()
+      XCTAssertEqual(
+        try XCTUnwrap(editor.value as? String),
+        "## Morning\n\n## Afternoon\n\n## Evening\n")
     }
 
     func testMarkdownShortcutsInsertDatesAndTaskSyntax() throws {

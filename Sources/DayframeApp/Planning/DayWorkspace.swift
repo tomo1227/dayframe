@@ -1,20 +1,16 @@
 import DayframeCore
 import SwiftData
 import SwiftUI
-import UniformTypeIdentifiers
 
 struct DayWorkspace: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var session: EditorSession
   @State private var mode: EditorMode = .plan
-  @State private var detailTask: PlanTask?
   @State private var taskDraft: TaskDraft?
+  @State private var detailTask: PlanTask?
   @State private var showingSection = false
   @State private var editingSection: PlanSection?
   @State private var showingExport = false
-  @State private var importing = false
-  @State private var exportingMarkdown = false
-  @State private var importedMarkdown: String?
   @State private var showingError = false
   @State private var showingRecovery = false
 
@@ -53,7 +49,6 @@ struct DayWorkspace: View {
           ToolbarOverflowMenu {
             WorkspaceActions(
               session: session, addSection: addSection, editSection: editSection,
-              importMarkdown: importMarkdown, exportMarkdown: exportMarkdown,
               showRecovery: showRecovery)
           }
         #else
@@ -61,7 +56,6 @@ struct DayWorkspace: View {
             Menu("Plan actions", systemImage: "ellipsis") {
               WorkspaceActions(
                 session: session, addSection: addSection, editSection: editSection,
-                importMarkdown: importMarkdown, exportMarkdown: exportMarkdown,
                 showRecovery: showRecovery)
             }
           }
@@ -76,18 +70,6 @@ struct DayWorkspace: View {
         ExportView(plan: session.plan, markdown: session.markdown)
       }
       .sheet(isPresented: $showingRecovery) { RecoveryView(session: session) }
-      .fileImporter(
-        isPresented: $importing, allowedContentTypes: [.plainText, .text],
-        onCompletion: receiveImport
-      )
-      .fileExporter(
-        isPresented: $exportingMarkdown, document: MarkdownDocument(text: session.markdown),
-        contentType: UTType(filenameExtension: "md") ?? .plainText,
-        defaultFilename: "Dayframe-\(session.record.dayKey).md", onCompletion: receiveExport
-      )
-      .confirmationDialog("Replace this plan?", item: $importedMarkdown) { markdown in
-        Button("Replace Markdown", role: .destructive, action: { replaceImport(markdown) })
-      }
       .alert("Unable to complete action", isPresented: $showingError) {
       } message: {
         Text(session.error ?? "")
@@ -120,28 +102,5 @@ struct DayWorkspace: View {
     session.save()
     showingExport = true
   }
-  private func importMarkdown() { importing = true }
-  private func exportMarkdown() {
-    session.save()
-    exportingMarkdown = true
-  }
   private func showRecovery() { showingRecovery = true }
-  private func replaceImport(_ markdown: String) {
-    do {
-      try RecoveryArchive.save(session.markdown, dayKey: session.record.dayKey)
-      session.setMarkdown(markdown)
-      session.save()
-    } catch { session.error = error.localizedDescription }
-  }
-  private func receiveImport(_ result: Result<URL, Error>) {
-    do {
-      let url = try result.get()
-      let access = url.startAccessingSecurityScopedResource()
-      defer { if access { url.stopAccessingSecurityScopedResource() } }
-      importedMarkdown = try String(contentsOf: url, encoding: .utf8)
-    } catch { session.error = error.localizedDescription }
-  }
-  private func receiveExport(_ result: Result<URL, Error>) {
-    if case .failure(let error) = result { session.error = error.localizedDescription }
-  }
 }

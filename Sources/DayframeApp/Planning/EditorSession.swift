@@ -11,18 +11,18 @@ final class EditorSession {
   var isEditing = false
   let record: DayRecord
   let repository: DayRepository
+  @ObservationIgnored private var parsedMarkdown: String
   private var savedMarkdown: String
   private var lastRecordMarkdown: String
-  @ObservationIgnored private var parsedMarkdown: String
 
   init(record: DayRecord, context: ModelContext) {
     self.record = record
     repository = DayRepository(context: context)
     let editingMarkdown = record.markdownForEditing
     markdown = editingMarkdown
+    parsedMarkdown = record.markdown
     savedMarkdown = editingMarkdown
     lastRecordMarkdown = record.markdown
-    parsedMarkdown = record.markdown
     plan = record.plan
     if editingMarkdown != record.markdown { reparse() }
   }
@@ -37,6 +37,24 @@ final class EditorSession {
   func setMarkdown(_ value: String) {
     markdown = value
     reparse()
+  }
+
+  func applyTemplate(_ body: String) {
+    guard body != markdown else { return }
+    if record.modelContext == nil, markdown == savedMarkdown {
+      record.markdown = DayRecord.markdownTemplate(for: record.dayKey) + body
+      receiveRecordChange()
+    } else {
+      replaceMarkdown(body)
+    }
+  }
+
+  private func replaceMarkdown(_ value: String) {
+    do {
+      try RecoveryArchive.save(markdown, dayKey: record.dayKey)
+      setMarkdown(value)
+      save()
+    } catch { self.error = error.localizedDescription }
   }
 
   func save() {
