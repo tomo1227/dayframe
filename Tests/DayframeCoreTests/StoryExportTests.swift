@@ -182,6 +182,28 @@ struct StoryExportTests {
     #expect(image.width == pngImage.width && image.height == pngImage.height)
   }
 
+  @MainActor
+  @Test(arguments: StoryAspectRatio.allCases)
+  func sharedHEICUsesPhotoEncodingWithoutResizing(ratio: StoryAspectRatio) async throws {
+    let plan = MarkdownParser.parse("- Task", date: .now)
+    var options = StoryOptions()
+    options.aspectRatio = ratio
+    let page = StoryLayout.page(for: plan, options: options)
+    let pngURL = try StoryRenderer.export(
+      plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
+    defer { try? FileManager.default.removeItem(at: pngURL.deletingLastPathComponent()) }
+
+    let heicURL = try await StoryRenderer.exportHEIC(fromPNG: pngURL)
+    #expect(heicURL.lastPathComponent == "Dayframe.heic")
+    let source = try #require(CGImageSourceCreateWithURL(heicURL as CFURL, nil))
+    #expect(CGImageSourceGetType(source) == UTType.heic.identifier as CFString)
+    #expect(CGImageSourceGetCount(source) == 1)
+    let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    let pngSource = try #require(CGImageSourceCreateWithURL(pngURL as CFURL, nil))
+    let pngImage = try #require(CGImageSourceCreateImageAtIndex(pngSource, 0, nil))
+    #expect(image.width == pngImage.width && image.height == pngImage.height)
+  }
+
   @Test func photoExportRejectsInvalidPNG() async throws {
     let url = URL.temporaryDirectory.appending(path: "\(UUID()).png")
     try Data().write(to: url)
@@ -189,6 +211,11 @@ struct StoryExportTests {
     await #expect(throws: CocoaError(.fileReadCorruptFile)) {
       try await StoryRenderer.heic(fromPNG: url)
     }
+    await #expect(throws: CocoaError(.fileReadCorruptFile)) {
+      try await StoryRenderer.exportHEIC(fromPNG: url)
+    }
+    let heicURL = url.deletingPathExtension().appendingPathExtension("heic")
+    #expect(!FileManager.default.fileExists(atPath: heicURL.path))
   }
 
   @MainActor

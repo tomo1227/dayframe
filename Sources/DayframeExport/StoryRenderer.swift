@@ -29,6 +29,15 @@ public enum StoryRenderer {
     return try encode(image, as: .heic)
   }
 
+  @concurrent
+  public nonisolated static func exportHEIC(fromPNG url: URL) async throws -> URL {
+    let data = try await heic(fromPNG: url)
+    try Task.checkCancellation()
+    let heicURL = url.deletingPathExtension().appendingPathExtension("heic")
+    try data.write(to: heicURL, options: .atomic)
+    return heicURL
+  }
+
   private nonisolated static func encode(_ image: CGImage, as type: UTType) throws -> Data {
     let data = NSMutableData()
     guard

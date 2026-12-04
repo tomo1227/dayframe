@@ -15,6 +15,7 @@ struct ExportView: View {
   @State private var page: StoryPage?
   @State private var url: URL?
   #if os(iOS)
+    @State private var shareURL: URL?
     @State private var savedToPhotos = false
     @State private var showingFullscreenPreview = false
   #else
@@ -57,7 +58,7 @@ struct ExportView: View {
           saveButton
             .accessibilityIdentifier("save-story-image")
             .disabled(!canExport || saving)
-          ShareLink(items: url.map { [$0] } ?? []) {
+          ShareLink(items: shareItems) {
             Label("Share", systemImage: "square.and.arrow.up")
           }
           .disabled(!canExport)
@@ -94,7 +95,17 @@ struct ExportView: View {
     .frame(idealWidth: 780, idealHeight: 780)
   }
 
-  private var canExport: Bool { renderedOptions == options && url != nil }
+  private var shareItems: [URL] {
+    #if os(iOS)
+      shareURL.map { [$0] } ?? []
+    #else
+      url.map { [$0] } ?? []
+    #endif
+  }
+
+  private var canExport: Bool {
+    renderedOptions == options && url != nil && !shareItems.isEmpty
+  }
 
   private var saveButton: some View {
     #if os(iOS)
@@ -165,12 +176,20 @@ struct ExportView: View {
   private func render() async {
     do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
     do {
-      let newPage = StoryLayout.page(for: plan, options: options, markdown: markdown)
-      url = try StoryRenderer.export(plan: plan, page: newPage, options: options, locale: locale)
+      let renderOptions = options
+      let newPage = StoryLayout.page(for: plan, options: renderOptions, markdown: markdown)
+      let newURL = try StoryRenderer.export(
+        plan: plan, page: newPage, options: renderOptions, locale: locale)
+      #if os(iOS)
+        let newShareURL = try await StoryRenderer.exportHEIC(fromPNG: newURL)
+        try Task.checkCancellation()
+        shareURL = newShareURL
+      #endif
+      url = newURL
       page = newPage
-      renderedOptions = options
+      renderedOptions = renderOptions
     } catch {
-      report(error)
+      if !Task.isCancelled { report(error) }
     }
   }
   #if os(iOS)
