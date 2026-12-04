@@ -135,7 +135,10 @@ public enum StoryLayout {
       }
     }
 
-    for task in plan.tasks {
+    let orderedTasks =
+      plan.tasks.filter { $0.scheduledTime != nil }
+      + plan.tasks.filter { $0.scheduledTime == nil }
+    for task in orderedTasks {
       appendExcerpts(before: task.sourceLine)
       guard options.showCompleted || !task.isCompleted,
         task.sectionId.map(options.includedSections.contains) ?? options.showUnsectioned

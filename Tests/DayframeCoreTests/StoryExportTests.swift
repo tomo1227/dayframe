@@ -34,6 +34,20 @@ struct StoryExportTests {
     #expect(page.bodyScale == 1)
   }
 
+  @Test func remindersAppearAfterScheduledTasksInExport() {
+    let markdown = """
+      - Reminder first
+      - 09:00 Morning
+      - Another reminder
+      - 10:00 Afternoon
+      """
+    let plan = MarkdownParser.parse(markdown, date: .now)
+    let page = StoryLayout.page(for: plan, options: StoryOptions())
+    let titles = page.columns.flatMap { $0 }.filter { !$0.isCode }.map(\.title)
+
+    #expect(titles == ["Morning", "Afternoon", "Reminder first", "Another reminder"])
+  }
+
   @Test func largerTextFitsWithoutLosingTasksOrCode() {
     let code = "```\n" + (0..<40).map { "line \($0)" }.joined(separator: "\n") + "\n```"
     let markdown = (0..<25).map { "- Task \($0)" }.joined(separator: "\n") + "\n" + code
