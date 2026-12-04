@@ -7,6 +7,8 @@ final class EditorSession {
   var markdown: String
   private(set) var plan: DailyPlan
   var error: String?
+  /// Whether the Markdown editor currently holds keyboard focus.
+  var isEditing = false
   let record: DayRecord
   let repository: DayRepository
   private var savedMarkdown: String

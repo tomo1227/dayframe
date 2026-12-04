@@ -17,6 +17,10 @@ struct CompactWorkspace: View {
         .pickerStyle(.segmented)
         .padding(.horizontal, DayframeStyle.spacing)
         .padding(.vertical, 8)
+        // On iOS the keyboard accessory bar occupies the same edge as this
+        // bar while the Markdown editor has focus, so the picker yields.
+        .opacity(session.isEditing ? 0 : 1)
+        .accessibilityHidden(session.isEditing)
       }
   }
 

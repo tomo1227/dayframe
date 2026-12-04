@@ -7,6 +7,7 @@ struct MarkdownEditor: View {
     @Environment(\.calendar) private var calendar
     @FocusState private var isEditing: Bool
     @State private var selection: TextSelection?
+    @State private var reportingFocus = false
   #endif
 
   var body: some View {
@@ -30,20 +31,31 @@ struct MarkdownEditor: View {
       TextEditor(text: $session.markdown, selection: $selection)
         .focused($isEditing)
         .toolbar {
-          if isEditing {
-            MarkdownKeyboardBar(
-              insert: insert,
-              insertToday: insertToday,
-              insertPlanDate: insertPlanDate,
-              makeChecklist: makeChecklist)
-          }
+          // Kept unconditional so the keyboard bar's view identity stays stable;
+          // it is only visible while the editor has keyboard focus.
+          MarkdownKeyboardBar(
+            insert: insert,
+            insertToday: insertToday,
+            insertPlanDate: insertPlanDate,
+            makeChecklist: makeChecklist)
         }
+        .onChange(of: isEditing) { reportFocus() }
+        .onAppear { if isEditing { reportFocus() } }
     #else
       TextEditor(text: $session.markdown)
     #endif
   }
 
   #if os(iOS)
+    /// Publishes keyboard focus to the session so bar content around the
+    /// editor can avoid the keyboard accessory.
+    private func reportFocus() {
+      guard !reportingFocus else { return }
+      reportingFocus = true
+      defer { reportingFocus = false }
+      session.isEditing = isEditing
+    }
+
     private func insertToday() {
       insert(DayRecord.key(for: .now, calendar: calendar))
     }
