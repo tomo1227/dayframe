@@ -9,8 +9,6 @@
     let selectedDate: Date
     let selectDate: @MainActor @Sendable (Date) -> Void
 
-    private static let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
-
     init(selectedDate: Date, selectDate: @escaping @MainActor @Sendable (Date) -> Void) {
       self.selectedDate = selectedDate
       self.selectDate = selectDate
@@ -19,8 +17,6 @@
 
     var body: some View {
       if let month = calendar.dateInterval(of: .month, for: browsedDate) {
-        let leading =
-          (calendar.component(.weekday, from: month.start) - calendar.firstWeekday + 7) % 7
         VStack(spacing: 4) {
           HStack {
             Button(action: toggleMonthPicker) {
@@ -44,23 +40,10 @@
               .datePickerStyle(.wheel)
               .labelsHidden()
           } else {
-            LazyVGrid(columns: Self.columns, spacing: 0) {
-              ForEach(0..<7) { index in
-                if let date = calendar.date(byAdding: .day, value: index - leading, to: month.start)
-                {
-                  Text(date, format: dateFormat.weekday(.narrow))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                }
-              }
-              ForEach(0..<leading, id: \.self) { _ in
-                Color.clear.accessibilityHidden(true)
-              }
-              ForEach(days(in: month), id: \.self) { date in
-                CalendarDayButton(date: date, selectedDate: selectedDate, selectDate: selectDate)
-              }
-            }
+            DayCalendarPager(
+              month: month, selectedDate: selectedDate, selectDate: selectDate, moveMonth: moveMonth
+            )
+            .id(month.start)
           }
         }
         .onChange(of: selectedDate) {
@@ -72,13 +55,6 @@
 
     private var dateFormat: Date.FormatStyle {
       .init(locale: locale, calendar: calendar, timeZone: calendar.timeZone)
-    }
-
-    private func days(in month: DateInterval) -> [Date] {
-      guard let range = calendar.range(of: .day, in: .month, for: month.start) else { return [] }
-      return (0..<range.count).compactMap { offset in
-        calendar.date(byAdding: .day, value: offset, to: month.start)
-      }.filter { $0 < month.end }
     }
 
     private func previousMonth() { moveMonth(by: -1) }

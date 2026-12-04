@@ -215,6 +215,38 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(app.staticTexts[dateLabel].exists)
     }
 
+    func testCalendarSwipesBrowseOneMonthWithoutOpeningPlan() throws {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launch()
+      let newTask = app.buttons["new-task"]
+      XCTAssertTrue(newTask.waitForExistence(timeout: 10))
+      app.navigationBars.buttons.firstMatch.tap()
+
+      let grid = app.scrollViews["calendar-month-grid"]
+      XCTAssertTrue(grid.waitForExistence(timeout: 5))
+      let calendar = Calendar(identifier: .gregorian)
+      let currentMonth = try XCTUnwrap(calendar.dateInterval(of: .month, for: .now)?.start)
+      let nextMonth = try XCTUnwrap(calendar.date(byAdding: .month, value: 1, to: currentMonth))
+      let format = Date.ISO8601FormatStyle(timeZone: .current).year().month().day()
+      let currentDay = app.buttons["calendar-day-\(currentMonth.formatted(format))"]
+      let nextDay = app.buttons["calendar-day-\(nextMonth.formatted(format))"]
+      XCTAssertTrue(currentDay.isHittable)
+
+      grid.swipeLeft()
+      XCTAssertTrue(nextDay.wait(for: \.isHittable, toEqual: true, timeout: 5))
+      XCTAssertFalse(currentDay.exists)
+      XCTAssertFalse(newTask.exists)
+
+      grid.swipeRight()
+      XCTAssertTrue(currentDay.wait(for: \.isHittable, toEqual: true, timeout: 5))
+      XCTAssertFalse(nextDay.exists)
+      XCTAssertFalse(newTask.exists)
+      currentDay.tap()
+      XCTAssertTrue(newTask.waitForExistence(timeout: 5))
+      XCTAssertTrue(app.staticTexts[Self.planDateLabel(currentMonth)].exists)
+    }
+
     func testCalendarSelectionOpensPlanWithoutListingEmptyDays() throws {
       let app = XCUIApplication()
       app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
