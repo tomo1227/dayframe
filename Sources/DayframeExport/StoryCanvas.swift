@@ -31,6 +31,22 @@ public struct StoryCanvas: View {
           let column = page.columns[index]
           VStack(alignment: .leading, spacing: 0) {
             ForEach(column) { entry in
+              if let section = entry.section {
+                Text(verbatim: "【\(section)】")
+                  .font(
+                    .custom(options.font.postScriptName, fixedSize: options.bodySize(13))
+                      .weight(.semibold)
+                  )
+                  .foregroundStyle(options.template.accent ?? options.foreground)
+                  .lineLimit(1)
+                  .minimumScaleFactor(0.65)
+                  .frame(
+                    width: width / page.bodyScale, height: options.sectionHeadingHeight,
+                    alignment: .topLeading
+                  )
+                  .accessibilityLabel(Text(verbatim: section))
+                  .accessibilityAddTraits(.isHeader)
+              }
               StoryRow(entry: entry, options: options, columnWidth: width / page.bodyScale)
             }
           }

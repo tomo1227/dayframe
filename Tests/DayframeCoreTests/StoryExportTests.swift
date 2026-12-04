@@ -49,6 +49,28 @@ struct StoryExportTests {
     #expect(entries.filter(\.isCode).map(\.title).joined(separator: "\n") == code)
   }
 
+  @Test func sectionHeadingsAppearOnlyBeforeTheFirstVisibleTaskInEachSection() throws {
+    let markdown = """
+      - Inbox
+      ## Work
+      - [x] Hidden
+      - First
+      `example`
+      - Second
+      ## Work
+      - Third
+      """
+    let plan = MarkdownParser.parse(markdown, date: .now)
+    var options = StoryOptions()
+    options.includedSections = Set(plan.sections.map(\.id))
+    options.showCompleted = false
+    let page = StoryLayout.page(for: plan, options: options, markdown: markdown)
+    let entries = try #require(page.columns.first)
+    #expect(page.columns.count == 1)
+    #expect(entries.map(\.title) == ["Inbox", "First", "`example`", "Second", "Third"])
+    #expect(entries.map(\.section) == [nil, "Work", nil, nil, "Work"])
+  }
+
   @MainActor @Test func longPlansExportBothColumnsInOnePNG() throws {
     let markdown =
       "## Work\n"
@@ -60,6 +82,10 @@ struct StoryExportTests {
     let page = StoryLayout.page(for: plan, options: options)
     #expect(page.columns.count == 2)
     #expect(page.columns.flatMap { $0 }.map(\.title) == plan.tasks.map(\.title))
+    for column in page.columns {
+      #expect(column.first?.section == "Work")
+      #expect(column.compactMap(\.section) == ["Work"])
+    }
     expectFits(page, options: options)
 
     let url = try StoryRenderer.export(

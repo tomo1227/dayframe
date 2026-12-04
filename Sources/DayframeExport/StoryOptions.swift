@@ -18,6 +18,8 @@ public struct StoryOptions: Equatable {
   public static let textScaleRange = 0.50...1.75
   public static let dateScaleRange = 0.50...1.50
 
+  var sectionHeadingHeight: Double { bodySize(24) }
+
   var dateHeadingSize: Double { headingSize(template == .editorial ? 32 : 24) }
   var dateHeadingHeight: Double { (dateHeadingSize * 1.35).rounded(.up) }
   var dividerHeight: Double { template == .editorial ? 2 : 0.5 }

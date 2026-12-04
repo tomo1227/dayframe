@@ -26,12 +26,6 @@ struct StoryRow: View {
       }
       .frame(width: StoryAspectRatio.rowMarkerWidth, alignment: .leading)
       VStack(alignment: .leading, spacing: 0) {
-        if let section = entry.section {
-          Text(verbatim: section)
-            .font(.custom(options.font.postScriptName, fixedSize: options.bodySize(10)))
-            .lineLimit(1)
-            .frame(height: options.bodySize(18), alignment: .top)
-        }
         if !entry.title.isEmpty {
           Text(verbatim: entry.title)
             .font(
@@ -52,7 +46,10 @@ struct StoryRow: View {
         width: columnWidth - StoryAspectRatio.rowMarkerWidth - StoryAspectRatio.rowSpacing,
         alignment: .leading)
     }
-    .frame(height: entry.height, alignment: .top)
+    .frame(
+      height: entry.height - (entry.section == nil ? 0 : options.sectionHeadingHeight),
+      alignment: .top
+    )
     .foregroundStyle(options.foreground)
   }
 }

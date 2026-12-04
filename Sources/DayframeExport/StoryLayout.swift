@@ -7,7 +7,7 @@ public enum StoryLayout {
     for plan: DailyPlan, options: StoryOptions, markdown: String = ""
   ) -> StoryPage {
     let excerpts = MarkdownParser.codeExcerpts(in: markdown)
-    func rows(at width: Double) -> [StoryEntry] {
+    func rows(at width: Double) -> [(entry: StoryEntry, section: PlanSection?)] {
       entries(for: plan, options: options, excerpts: excerpts, textWidth: width)
     }
     let single = layout(options: options, columnCount: 1, entries: rows(at:))
@@ -17,26 +17,53 @@ public enum StoryLayout {
   }
 
   private static func layout(
-    options: StoryOptions, columnCount: Int, entries: (Double) -> [StoryEntry]
+    options: StoryOptions, columnCount: Int,
+    entries: (Double) -> [(entry: StoryEntry, section: PlanSection?)]
   ) -> StoryPage {
+    let headingHeight = options.sectionHeadingHeight
     func columns(at scale: Double) -> [[StoryEntry]] {
       let width = options.aspectRatio.columnWidth(count: columnCount) / scale
       let rows = entries(width - StoryAspectRatio.rowMarkerWidth - StoryAspectRatio.rowSpacing)
-      guard columnCount == 2 else { return [rows] }
-      guard rows.count > 1 else { return [rows, []] }
-      let total = height(of: rows)
+      var previousSection: UUID?
+      var sectionRows: [StoryEntry] = []
+      for (var entry, section) in rows {
+        if !entry.isCode {
+          if let section, section.id != previousSection {
+            entry.section = section.title
+            entry.height += headingHeight
+          }
+          previousSection = section?.id
+        }
+        sectionRows.append(entry)
+      }
+      guard columnCount == 2 else { return [sectionRows] }
+      guard rows.count > 1 else { return [sectionRows, []] }
+      let total = height(of: sectionRows)
       var left = 0.0
       var split = 1
+      var nextTask = 1
+      var repeatedHeadingIndex: Int?
       var shortest = Double.infinity
       for index in 1..<rows.count {
-        left += rows[index - 1].height
-        let tallest = max(left, total - left)
+        left += sectionRows[index - 1].height
+        nextTask = max(index, nextTask)
+        while nextTask < rows.count, rows[nextTask].entry.isCode { nextTask += 1 }
+        let repeatsHeading =
+          nextTask < rows.count
+          && rows[nextTask].section != nil
+          && sectionRows[nextTask].section == nil
+        let tallest = max(left, total - left + (repeatsHeading ? headingHeight : 0))
         if tallest < shortest {
           shortest = tallest
           split = index
+          repeatedHeadingIndex = repeatsHeading ? nextTask : nil
         }
       }
-      return [Array(rows[..<split]), Array(rows[split...])]
+      if let index = repeatedHeadingIndex {
+        sectionRows[index].section = rows[index].section?.title
+        sectionRows[index].height += headingHeight
+      }
+      return [Array(sectionRows[..<split]), Array(sectionRows[split...])]
     }
 
     let availableHeight = options.rowsHeight
@@ -69,15 +96,15 @@ public enum StoryLayout {
   private static func entries(
     for plan: DailyPlan, options: StoryOptions,
     excerpts: [(sourceLine: Int, text: String)], textWidth: Double
-  ) -> [StoryEntry] {
-    var entries: [StoryEntry] = []
-    let sections = Dictionary(uniqueKeysWithValues: plan.sections.map { ($0.id, $0.title) })
+  ) -> [(entry: StoryEntry, section: PlanSection?)] {
+    var entries: [(StoryEntry, PlanSection?)] = []
+    let sections = Dictionary(uniqueKeysWithValues: plan.sections.map { ($0.id, $0) })
     var nextExcerpt = 0
     let titleHeight = options.bodySize(21) + 2
     let descriptionHeight = options.bodySize(15) + 2
 
     func append(
-      id: String, title: String, description: String = "", section: String? = nil,
+      id: String, title: String, description: String = "", section: PlanSection? = nil,
       time: String? = nil, completed: Bool = false, isCode: Bool = false
     ) {
       let font: StoryFont = isCode ? .mono : options.font
@@ -88,15 +115,16 @@ public enum StoryLayout {
       let textHeight =
         Double(titleLines.count) * titleHeight
         + Double(descriptionLines.count) * descriptionHeight
-        + (section == nil ? 0 : options.bodySize(18))
         + (descriptionLines.isEmpty ? 0 : 3)
       let markerHeight = isCode ? 0 : options.bodySize(26) + 6
       entries.append(
-        StoryEntry(
-          id: id, title: titleLines.joined(separator: "\n"),
-          description: descriptionLines.joined(separator: "\n"), section: section,
-          time: time, isCompleted: completed, isCode: isCode,
-          height: max(textHeight, markerHeight) + 8))
+        (
+          StoryEntry(
+            id: id, title: titleLines.joined(separator: "\n"),
+            description: descriptionLines.joined(separator: "\n"), section: nil,
+            time: time, isCompleted: completed, isCode: isCode,
+            height: max(textHeight, markerHeight) + 8), section
+        ))
     }
 
     func appendExcerpts(before sourceLine: Int) {
