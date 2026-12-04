@@ -151,6 +151,8 @@ struct StoryExportTests {
     switch ratio {
     case .portrait:
       #expect(image.width == 1080 && image.height == 1920)
+    case .portraitTall:
+      #expect(image.width == 1080 && image.height == 2340)
     case .portraitWide:
       #expect(image.width == 1080 && image.height == 1728)
     case .threeFour:
