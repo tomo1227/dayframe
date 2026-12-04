@@ -10,6 +10,60 @@ final class DayframeUITests: XCTestCase {
   }
 
   #if os(iOS)
+    func testReorderingTimelineWithEmptyRemindKeepsTimeSlots() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--timed-tasks-only", "-AppleLanguages", "(ja)"]
+      app.launch()
+
+      let firstTime = app.staticTexts["09:00"]
+      let secondTime = app.staticTexts["10:00"]
+      XCTAssertTrue(secondTime.waitForExistence(timeout: 10), app.debugDescription)
+      let start = secondTime.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      let target = firstTime.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+      start.press(
+        forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.5)
+
+      let first = app.buttons["タスクの詳細を開く, Read a book"].firstMatch
+      let second = app.buttons["タスクの詳細を開く, Pack lunch"].firstMatch
+      XCTAssertTrue(first.exists && second.exists, app.debugDescription)
+      XCTAssertLessThan(first.frame.midY, second.frame.midY)
+      XCTAssertLessThan(firstTime.frame.midY, secondTime.frame.midY)
+    }
+
+    func testDraggingTimedTaskIntoEmptyRemindClearsItsTime() {
+      continueAfterFailure = false
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--timed-tasks-only", "-AppleLanguages", "(ja)"]
+      app.launch()
+
+      let time = app.staticTexts["09:00"]
+      let remind = app.staticTexts["リマインド"]
+      XCTAssertTrue(time.waitForExistence(timeout: 10), app.debugDescription)
+      XCTAssertTrue(remind.exists)
+
+      let start = time.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      let target = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+        .withOffset(CGVector(dx: 0, dy: remind.frame.midY - app.frame.minY + 36))
+      start.press(
+        forDuration: 0.6, thenDragTo: target, withVelocity: .slow, thenHoldForDuration: 0.5)
+
+      XCTAssertTrue(time.waitForNonExistence(timeout: 5), app.debugDescription)
+      let task = app.buttons["タスクの詳細を開く, Pack lunch"].firstMatch
+      XCTAssertTrue(task.exists)
+      XCTAssertGreaterThan(task.frame.midY, remind.frame.midY)
+
+      let secondTime = app.staticTexts["10:00"]
+      let secondStart = secondTime.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      let existingRow = task.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      secondStart.press(
+        forDuration: 0.6, thenDragTo: existingRow, withVelocity: .slow, thenHoldForDuration: 0.5)
+
+      XCTAssertTrue(secondTime.waitForNonExistence(timeout: 5), app.debugDescription)
+      let secondTask = app.buttons["タスクの詳細を開く, Read a book"].firstMatch
+      XCTAssertTrue(secondTask.exists)
+      XCTAssertGreaterThan(secondTask.frame.midY, remind.frame.midY)
+    }
+
     func testUnsupportedLanguageFallsBackToJapanese() {
       let app = XCUIApplication()
       app.launchArguments = [

@@ -8,10 +8,36 @@ struct PlanTimeline: View {
   let edit: (PlanTask) -> Void
   let openDetail: (PlanTask) -> Void
 
+  private var needsDirectTaskDrag: Bool {
+    #if os(iOS)
+      // Older SwiftUI runtimes can trap when lifting a row from the reorder container.
+      if #unavailable(iOS 27.2) {
+        return true
+      }
+    #endif
+    return false
+  }
+
   var body: some View {
     let plan = session.plan
     let (timed, untimed) = splitTasks(plan.tasks)
     let sectionTitles = Dictionary(uniqueKeysWithValues: plan.sections.map { ($0.id, $0.title) })
+    let directDrag = needsDirectTaskDrag
+    let directMove: (([UUID], ReorderDifference<UUID, String>.Destination) -> Void)? =
+      directDrag && !session.isSelecting
+      ? { ids, destination in
+        moveTasks(ids, to: destination)
+      } : nil
+    let timeline: TaskGroup = TaskGroup(
+      title: String(localized: "Timeline"), collectionID: "timed", tasks: timed,
+      sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail,
+      moveDirectly: directMove)
+    let reminders: TaskGroup = TaskGroup(
+      title: String(localized: "Remind"), collectionID: "untimed", tasks: untimed,
+      sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail,
+      moveDirectly: directMove,
+      appendTimedTasks: { items in dropIntoRemind(items) }
+    )
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 12) {
         let weekday = plan.date.formatted(
@@ -39,19 +65,20 @@ struct PlanTimeline: View {
         if plan.tasks.isEmpty {
           ContentUnavailableView("An open day", systemImage: "sun.max", description: Text(""))
         }
-        TaskGroup(
-          title: String(localized: "Timeline"), collectionID: "timed", tasks: timed,
-          sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail)
+        timeline
         if !plan.tasks.isEmpty {
-          TaskGroup(
-            title: String(localized: "Remind"), collectionID: "untimed", tasks: untimed,
-            sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail)
+          reminders
         }
       }
       .padding(DayframeStyle.margin).frame(maxWidth: 720)
       .frame(maxWidth: .infinity)
       .reorderContainer(
-        for: PlanTask.self, in: String.self, isEnabled: !session.isSelecting, move: moveTasks)
+        for: TimelineTaskDrag.self, in: String.self,
+        isEnabled: !session.isSelecting && !directDrag, move: applyReorder
+      )
+      .dragContainer(for: TimelineTaskDrag.self) { (id: UUID) in
+        [TimelineTaskDrag(id: id)]
+      }
     }
     .swipeActionsContainer()
   }
@@ -69,28 +96,42 @@ struct PlanTimeline: View {
     return (timed, untimed)
   }
 
+  private func dropIntoRemind(_ items: [TimelineTaskDrag]) {
+    let timedIDs = Set(session.plan.tasks.lazy.filter { $0.scheduledTime != nil }.map(\.id))
+    let ids = items.map(\.id)
+    guard ids.allSatisfy(timedIDs.contains) else { return }
+    moveTasks(ids, to: .init(position: .end, collectionID: "untimed"))
+  }
+
+  private func applyReorder(_ difference: ReorderDifference<UUID, String>) {
+    moveTasks(difference.sources, to: difference.destination)
+  }
+
   /// Same-group reorders keep their time slots; cross-group moves change timing.
-  private func moveTasks(_ difference: ReorderDifference<UUID, String>) {
+  private func moveTasks(
+    _ ids: [UUID], to destination: ReorderDifference<UUID, String>.Destination
+  ) {
     guard !session.isSelecting else { return }
     let groups = ["timed", "untimed"]
-    guard groups.contains(difference.destination.collectionID) else { return }
-    let sources = difference.sources.compactMap { id in session.plan.tasks.first { $0.id == id } }
-    guard sources.count == difference.sources.count, let firstSource = sources.first else { return }
+    guard groups.contains(destination.collectionID) else { return }
+    let sources = ids.compactMap { id in session.plan.tasks.first { $0.id == id } }
+    guard sources.count == ids.count, let firstSource = sources.first else { return }
     let sourceGroup = groupOf(firstSource)
     guard sources.allSatisfy({ groupOf($0) == sourceGroup }) else { return }
-    guard sourceGroup != difference.destination.collectionID else {
-      reorderWithinGroup(difference, group: sourceGroup)
+    guard sourceGroup != destination.collectionID else {
+      reorderWithinGroup(ids, to: destination)
       return
     }
-    moveAcrossGroups(difference, sources: sources)
+    moveAcrossGroups(to: destination, sources: sources)
   }
 
   private func reorderWithinGroup(
-    _ difference: ReorderDifference<UUID, String>, group: String
+    _ ids: [UUID], to destination: ReorderDifference<UUID, String>.Destination
   ) {
+    let group = destination.collectionID
     let section = session.plan.tasks.filter { groupOf($0) == group }
     var reordered = section
-    difference.apply(to: &reordered)
+    destination.apply(moving: ids, to: &reordered)
     guard reordered.map(\.id) != section.map(\.id) else { return }
     var order: [PlanTask] = []
     order.reserveCapacity(session.plan.tasks.count)
@@ -107,13 +148,13 @@ struct PlanTimeline: View {
   }
 
   private func moveAcrossGroups(
-    _ difference: ReorderDifference<UUID, String>, sources: [PlanTask]
+    to destination: ReorderDifference<UUID, String>.Destination, sources: [PlanTask]
   ) {
-    let destinationGroup = difference.destination.collectionID
+    let destinationGroup = destination.collectionID
     let sourceIDs = Set(sources.map(\.id))
     let isEnd: Bool
     var anchorID: UUID?
-    switch difference.destination.position {
+    switch destination.position {
     case .before(let followingID):
       guard
         let anchor = session.plan.tasks.first(where: { $0.id == followingID }),
