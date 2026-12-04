@@ -10,7 +10,7 @@ struct TaskDraft: Identifiable {
   var links: [String] = []
   var sectionId: UUID?
 
-  private static let defaultTime = "09:00"
+  static let defaultTime = "09:00"
   private static let timeCalendar = Calendar(identifier: .iso8601)
 
   var hasScheduledTime: Bool {

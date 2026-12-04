@@ -114,6 +114,32 @@ public enum MarkdownEditing {
     return inserting(blockLines, at: insertion, removing: range, in: markdown)
   }
 
+  public static func movingTask(
+    _ task: PlanTask, to destination: PlanTask, afterDestination: Bool = false,
+    scheduledTime: String?, plan: DailyPlan, in markdown: String
+  ) -> String {
+    guard
+      scheduledTime.map({ !$0.isEmpty && validTime($0) }) ?? true,
+      plan.tasks.contains(where: { $0.id == task.id }),
+      plan.tasks.contains(where: { $0.id == destination.id })
+    else { return markdown }
+    var lines = markdown.components(separatedBy: "\n")
+    guard let range = block(for: task, lines: lines),
+      let header = taskHeader(lines[range.lowerBound], task: task, scheduledTime: scheduledTime)
+    else { return markdown }
+    var blockLines = Array(lines[range])
+    blockLines[0] = header
+
+    guard destination.id != task.id else {
+      lines.replaceSubrange(range, with: blockLines)
+      return lines.joined(separator: "\n")
+    }
+    guard let destinationBlock = block(for: destination, lines: lines) else { return markdown }
+    let insertion =
+      afterDestination ? destinationBlock.upperBound : destinationBlock.lowerBound
+    return inserting(blockLines, at: insertion, removing: range, in: markdown)
+  }
+
   /// Replaces task blocks in their existing slots, keeping each slot's scheduled time.
   public static func reorderingTasks(
     _ order: [UUID], plan: DailyPlan, in markdown: String
@@ -153,6 +179,30 @@ public enum MarkdownEditing {
     let reorderedMarkdown = reorderedLines.joined(separator: "\n")
     let reorderedPlan = MarkdownParser.parse(reorderedMarkdown, date: plan.date, previous: previous)
     return (reorderedMarkdown, reorderedPlan)
+  }
+
+  private static func taskHeader(_ header: String, task: PlanTask, scheduledTime: String?)
+    -> String?
+  {
+    guard case .task(let title, let currentTime, let completed) = MarkdownLine.read(header),
+      title == task.title, currentTime == task.scheduledTime, completed == task.isCompleted,
+      let titleRange = header.range(of: task.title, options: .backwards)
+    else { return nil }
+    var result = header
+    if let currentTime {
+      guard
+        let timeRange = result.range(
+          of: currentTime, range: result.startIndex..<titleRange.lowerBound)
+      else { return nil }
+      if let scheduledTime {
+        result.replaceSubrange(timeRange, with: scheduledTime)
+      } else {
+        result.removeSubrange(timeRange.lowerBound..<titleRange.lowerBound)
+      }
+    } else if let scheduledTime {
+      result.insert(contentsOf: "\(scheduledTime) ", at: titleRange.lowerBound)
+    }
+    return result
   }
 
   public static func addingTask(

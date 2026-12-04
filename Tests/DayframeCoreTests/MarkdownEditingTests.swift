@@ -107,6 +107,51 @@ struct MarkdownEditingTests {
     #expect(MarkdownEditing.reorderingTasks(crossGroupOrder, plan: plan, in: source) == nil)
   }
 
+  @Test func movingTimedTaskToReminderRemovesTimeAndKeepsItsBlock() throws {
+    let source = "- Reminder\n- 09:00 Timed\n@note Bring a charger"
+    let plan = MarkdownParser.parse(source, date: .now)
+    let timed = try #require(plan.tasks.first { $0.title == "Timed" })
+    let reminder = try #require(plan.tasks.first { $0.title == "Reminder" })
+
+    let moved = MarkdownEditing.movingTask(
+      timed, to: reminder, scheduledTime: nil, plan: plan, in: source)
+
+    #expect(moved == "- Timed\n@note Bring a charger\n- Reminder")
+    let result = MarkdownParser.parse(moved, date: .now, previous: plan)
+    let movedTask = try #require(result.tasks.first { $0.id == timed.id })
+    #expect(movedTask.scheduledTime == nil)
+    #expect(movedTask.description == "Bring a charger")
+  }
+
+  @Test func movingReminderToTimelineUsesDestinationTimeAndKeepsItsBlock() throws {
+    let source = "- Reminder\n@note Bring a charger\n- 09:00 Timed"
+    let plan = MarkdownParser.parse(source, date: .now)
+    let reminder = try #require(plan.tasks.first { $0.title == "Reminder" })
+    let timed = try #require(plan.tasks.first { $0.title == "Timed" })
+
+    let moved = MarkdownEditing.movingTask(
+      reminder, to: timed, scheduledTime: timed.scheduledTime, plan: plan, in: source)
+
+    #expect(moved == "- 09:00 Reminder\n@note Bring a charger\n- 09:00 Timed")
+    let result = MarkdownParser.parse(moved, date: .now, previous: plan)
+    let movedTask = try #require(result.tasks.first { $0.id == reminder.id })
+    #expect(movedTask.scheduledTime == "09:00")
+    #expect(movedTask.description == "Bring a charger")
+  }
+
+  @Test func movingReminderToEndOfTimelineInsertsAfterTheLastTask() throws {
+    let source = "- Reminder\n@note Bring a charger\n- 09:00 Timed"
+    let plan = MarkdownParser.parse(source, date: .now)
+    let reminder = try #require(plan.tasks.first { $0.title == "Reminder" })
+    let timed = try #require(plan.tasks.first { $0.title == "Timed" })
+
+    let moved = MarkdownEditing.movingTask(
+      reminder, to: timed, afterDestination: true,
+      scheduledTime: timed.scheduledTime, plan: plan, in: source)
+
+    #expect(moved == "- 09:00 Timed\n- 09:00 Reminder\n@note Bring a charger")
+  }
+
   @Test func addingToSectionAndValidatingTimes() {
     let plan = MarkdownParser.parse(source, date: .now)
     let added = MarkdownEditing.addingTask(
