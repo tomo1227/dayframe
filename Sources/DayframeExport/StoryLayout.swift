@@ -39,7 +39,7 @@ public enum StoryLayout {
       return [Array(rows[..<split]), Array(rows[split...])]
     }
 
-    let availableHeight = options.aspectRatio.rowsHeight
+    let availableHeight = options.rowsHeight
     let fullSize = columns(at: 1)
     let tallest = fullSize.map(height(of:)).max() ?? 0
     if tallest <= availableHeight { return StoryPage(columns: fullSize, bodyScale: 1) }

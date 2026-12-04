@@ -16,9 +16,11 @@ struct ExportView: View {
   @State private var url: URL?
   #if os(iOS)
     @State private var savedToPhotos = false
+    @State private var showingFullscreenPreview = false
   #else
     @State private var document: PNGDocument?
     @State private var showingFileExporter = false
+    @State private var previewWindow: NSWindow?
   #endif
   @State private var saving = false
   @State private var error: String?
@@ -62,6 +64,13 @@ struct ExportView: View {
         }
       }
       #if os(iOS)
+        .fullScreenCover(isPresented: $showingFullscreenPreview) {
+          if let page, let renderedOptions {
+            StoryFullscreenPreview(plan: plan, page: page, options: renderedOptions) {
+              showingFullscreenPreview = false
+            }
+          }
+        }
         .alert("Saved to Photos", isPresented: $savedToPhotos) {
           Button("OK", role: .cancel) {}
         }
@@ -102,9 +111,41 @@ struct ExportView: View {
 
   private var preview: some View {
     let matchesRatio = renderedOptions?.aspectRatio == options.aspectRatio
-    return StoryPreview(
-      plan: plan, page: matchesRatio ? page : nil,
-      options: matchesRatio ? renderedOptions ?? options : options)
+    return Button(action: openFullscreenPreview) {
+      StoryPreview(
+        plan: plan, page: matchesRatio ? page : nil,
+        options: matchesRatio ? renderedOptions ?? options : options)
+    }
+    .buttonStyle(.plain)
+    .accessibilityLabel("Open full-screen preview")
+    .accessibilityIdentifier("open-story-preview")
+    .disabled(!canExport)
+  }
+
+  private func openFullscreenPreview() {
+    guard canExport else { return }
+    #if os(iOS)
+      showingFullscreenPreview = true
+    #else
+      guard let page, let renderedOptions else { return }
+      let window =
+        previewWindow
+        ?? NSWindow(
+          contentRect: NSRect(x: 0, y: 0, width: 540, height: 720),
+          styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+      window.title = String(localized: "Story preview")
+      window.collectionBehavior = .fullScreenPrimary
+      window.isReleasedWhenClosed = false
+      window.contentView = NSHostingView(
+        rootView: StoryFullscreenPreview(plan: plan, page: page, options: renderedOptions) {
+          [weak window] in window?.close()
+        }
+        .environment(\.locale, locale))
+      previewWindow = window
+      if !window.isVisible { window.center() }
+      window.makeKeyAndOrderFront(nil)
+      if !window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+    #endif
   }
 
   private var settings: some View {
@@ -115,6 +156,7 @@ struct ExportView: View {
         }
       }
       .pickerStyle(.menu)
+      .accessibilityIdentifier("story-aspect-ratio")
       ExportTextSizes(options: $options)
       ExportOptions(plan: plan, options: $options)
     }

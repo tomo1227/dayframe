@@ -97,6 +97,10 @@
 "Allow Dayframe to add photos in Settings, then try again." = "Allow Dayframe to add photos in Settings, then try again.";
 "Share" = "Share";
 "Story preview" = "Story preview";
+"Open full-screen preview" = "Open full-screen preview";
+"Close preview" = "Close preview";
+"Reset to default" = "Reset to default";
+"Double-click the size to reset it" = "Double-click the size to reset it";
 "Unable to export" = "Unable to export";
 "%lld / %lld completed" = "%lld / %lld completed";
 "Task details" = "Task details";

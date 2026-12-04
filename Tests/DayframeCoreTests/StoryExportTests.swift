@@ -44,7 +44,7 @@ struct StoryExportTests {
     let larger = StoryLayout.page(for: plan, options: options, markdown: markdown)
     let entries = larger.columns.flatMap { $0 }
     #expect(larger.bodyScale < normal.bodyScale)
-    expectFits(larger, ratio: options.aspectRatio)
+    expectFits(larger, options: options)
     #expect(entries.filter { !$0.isCode }.map(\.title) == plan.tasks.map(\.title))
     #expect(entries.filter(\.isCode).map(\.title).joined(separator: "\n") == code)
   }
@@ -60,7 +60,7 @@ struct StoryExportTests {
     let page = StoryLayout.page(for: plan, options: options)
     #expect(page.columns.count == 2)
     #expect(page.columns.flatMap { $0 }.map(\.title) == plan.tasks.map(\.title))
-    expectFits(page, ratio: options.aspectRatio)
+    expectFits(page, options: options)
 
     let url = try StoryRenderer.export(
       plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
@@ -102,7 +102,7 @@ struct StoryExportTests {
     let taskEntries = entries.filter { !$0.isCode }
 
     #expect(page.bodyScale < 1)
-    expectFits(page, ratio: ratio)
+    expectFits(page, options: options)
     #expect(
       taskEntries.map(\.title).joined().replacingOccurrences(of: "\n", with: "") == task.title)
     #expect(
@@ -125,10 +125,8 @@ struct StoryExportTests {
     switch ratio {
     case .portrait:
       #expect(image.width == 1080 && image.height == 1920)
-    case .landscape:
-      #expect(image.width == 1920 && image.height == 1080)
-    case .landscapeWide:
-      #expect(image.width == 1920 && image.height == 1200)
+    case .portraitWide:
+      #expect(image.width == 1080 && image.height == 1728)
     case .post:
       #expect(image.width == 1080 && image.height == 1350)
     }
@@ -165,9 +163,10 @@ struct StoryExportTests {
 
   @MainActor
   @Test(arguments: [
-    StoryOptions.dateScaleRange.lowerBound, 1, StoryOptions.dateScaleRange.upperBound,
+    StoryOptions.dateScaleRange.lowerBound, StoryOptions.defaultScale,
+    StoryOptions.dateScaleRange.upperBound,
   ])
-  func dateHeadingStaysCloseToDivider(scale: Double) throws {
+  func portraitExportUsesCompactMarginsAndHeading(scale: Double) throws {
     let date = Date(timeIntervalSince1970: 1_789_992_000)
     let plan = MarkdownParser.parse("- Task", date: date)
     var options = StoryOptions()
@@ -192,7 +191,23 @@ struct StoryExportTests {
       (0..<dividerY).last { y in
         (120..<960).contains { pixels[y * context.bytesPerRow + $0] < 128 }
       })
+    let dividerStart = try #require(
+      (0..<image.width).first { pixels[dividerY * context.bytesPerRow + $0] < 128 })
+    #expect((60...85).contains(dividerStart))
+    #expect(dividerY < 340)
     #expect(dividerY - headingBottom <= 65)
+  }
+
+  @Test func postFitsTwelveTasksAtFullSizeWithProgressHidden() {
+    let markdown = (1...12).map { "- Task \($0)" }.joined(separator: "\n")
+    let plan = MarkdownParser.parse(markdown, date: .now)
+    var options = StoryOptions()
+    options.aspectRatio = .post
+    options.showProgress = false
+    let page = StoryLayout.page(for: plan, options: options)
+    #expect(page.bodyScale == 1)
+    #expect(page.columns.flatMap { $0 }.map(\.title) == plan.tasks.map(\.title))
+    expectFits(page, options: options)
   }
 
   @MainActor @Test func templatesProduceFullResolutionPNG() throws {
@@ -218,10 +233,10 @@ struct StoryExportTests {
     }
   }
 
-  private func expectFits(_ page: StoryPage, ratio: StoryAspectRatio) {
+  private func expectFits(_ page: StoryPage, options: StoryOptions) {
     #expect(page.bodyScale > 0 && page.bodyScale <= 1)
     for column in page.columns {
-      #expect(column.reduce(0) { $0 + $1.height } * page.bodyScale <= ratio.rowsHeight + 0.001)
+      #expect(column.reduce(0) { $0 + $1.height } * page.bodyScale <= options.rowsHeight + 0.001)
     }
   }
 }

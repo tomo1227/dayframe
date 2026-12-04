@@ -8,10 +8,11 @@ struct StoryPreview: View {
   let plan: DailyPlan
   let page: StoryPage?
   let options: StoryOptions
+  var sizeLimit = CGSize(width: 252, height: 448)
 
   var body: some View {
     let canvasSize = options.aspectRatio.canvasSize
-    let scale = min(252 / canvasSize.width, 448 / canvasSize.height)
+    let scale = min(sizeLimit.width / canvasSize.width, sizeLimit.height / canvasSize.height)
     let previewWidth = canvasSize.width * scale
     let previewHeight = canvasSize.height * scale
     if let page {

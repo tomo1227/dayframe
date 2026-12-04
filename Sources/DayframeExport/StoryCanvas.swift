@@ -18,16 +18,13 @@ public struct StoryCanvas: View {
     let aspectRatio = options.aspectRatio
     VStack(alignment: .leading, spacing: 0) {
       Text(dateLabel)
-        .font(
-          .custom(
-            options.font.postScriptName,
-            fixedSize: options.headingSize(options.template == .editorial ? 32 : 24))
-        )
-        .lineLimit(2).minimumScaleFactor(0.65)
-        .padding(.bottom, 8)
+        .font(.custom(options.font.postScriptName, fixedSize: options.dateHeadingSize))
+        .lineLimit(1).minimumScaleFactor(0.65)
+        .frame(height: options.dateHeadingHeight)
+        .padding(.bottom, StoryOptions.dateBottomSpacing)
       Rectangle().fill(options.template.accent ?? options.foreground)
-        .frame(height: options.template == .editorial ? 2 : 0.5)
-        .padding(.bottom, 18)
+        .frame(height: options.dividerHeight)
+        .padding(.bottom, StoryOptions.dividerBottomSpacing)
       let width = aspectRatio.columnWidth(count: page.columns.count)
       HStack(alignment: .top, spacing: StoryAspectRatio.columnSpacing) {
         ForEach(page.columns.indices, id: \.self) { index in
@@ -44,14 +41,15 @@ public struct StoryCanvas: View {
             alignment: .topLeading)
         }
       }
-      Spacer(minLength: 12)
       if options.showProgress {
         HStack {
           Image(systemName: "checkmark.circle").accessibilityHidden(true)
           Text("\(plan.completedCount) / \(plan.tasks.count)")
         }
         .foregroundStyle(options.template.accent ?? options.foreground)
-        .font(.custom("HelveticaNeue", fixedSize: 11)).padding(.bottom, 12)
+        .font(.custom("HelveticaNeue", fixedSize: options.bodySize(11)))
+        .frame(height: options.progressHeight)
+        .padding(.top, StoryOptions.progressTopSpacing)
       }
       Spacer(minLength: 0)
     }

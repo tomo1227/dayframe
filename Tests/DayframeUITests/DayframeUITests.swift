@@ -145,12 +145,20 @@ final class DayframeUITests: XCTestCase {
       for _ in 0..<5 where !dateSize.isHittable { app.swipeUp() }
       XCTAssertTrue(taskSize.isHittable)
       XCTAssertTrue(dateSize.isHittable)
-      let initialDateSize = dateSize.value as? String
+      XCTAssertEqual(taskSize.value as? String, "75%")
+      XCTAssertEqual(dateSize.value as? String, "75%")
+      taskSize.adjust(toNormalizedSliderPosition: 0)
+      XCTAssertEqual(taskSize.value as? String, "50%")
+      app.staticTexts["story-task-text-size-value"].doubleTap()
+      XCTAssertEqual(taskSize.value as? String, "75%")
+      XCTAssertEqual(dateSize.value as? String, "75%")
       taskSize.adjust(toNormalizedSliderPosition: 1)
       XCTAssertEqual(taskSize.value as? String, "175%")
-      XCTAssertEqual(dateSize.value as? String, initialDateSize)
-      dateSize.adjust(toNormalizedSliderPosition: 1)
-      XCTAssertEqual(dateSize.value as? String, "150%")
+      dateSize.adjust(toNormalizedSliderPosition: 0)
+      XCTAssertEqual(dateSize.value as? String, "50%")
+      app.staticTexts["story-date-heading-size-value"].doubleTap()
+      XCTAssertEqual(dateSize.value as? String, "75%")
+      XCTAssertEqual(taskSize.value as? String, "175%")
     }
 
     func testSelectingPreferredTemplateReplacesSavedPlan() throws {
@@ -411,6 +419,18 @@ final class DayframeUITests: XCTestCase {
     attachment.lifetime = .keepAlways
     add(attachment)
     #if os(iOS)
+      verifyFullscreenPreview(in: app)
+      let aspectRatio = app.buttons["story-aspect-ratio"]
+      XCTAssertTrue(aspectRatio.waitForExistence(timeout: 5))
+      if !aspectRatio.isHittable { app.swipeUp() }
+      aspectRatio.tap()
+      XCTAssertTrue(app.buttons["9:16"].exists)
+      XCTAssertTrue(app.buttons["4:5"].exists)
+      XCTAssertFalse(app.buttons["16:9"].exists)
+      XCTAssertFalse(app.buttons["16:10"].exists)
+      app.buttons["10:16"].tap()
+      expectation(for: enabled, evaluatedWith: saveImage)
+      waitForExpectations(timeout: 5)
       saveImage.tap()
       let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
       let allow = springboard.alerts.buttons["kTCCServicePhotosAdd-allow-button"].firstMatch
@@ -426,6 +446,27 @@ final class DayframeUITests: XCTestCase {
       waitForExpectations(timeout: 5)
     #endif
   }
+
+  #if os(macOS)
+    func testMacFullscreenPreviewAndTextSizeReset() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launch()
+      let export = app.buttons["export-image"]
+      XCTAssertTrue(export.waitForExistence(timeout: 10))
+      export.click()
+      verifyFullscreenPreview(in: app)
+      let taskSize = app.sliders["story-task-text-size"]
+      XCTAssertTrue(taskSize.waitForExistence(timeout: 5))
+      let sizeValue = app.staticTexts["story-task-text-size-value"]
+      func displayedSize() -> String { sizeValue.value as? String ?? sizeValue.label }
+      XCTAssertEqual(displayedSize(), "75%")
+      taskSize.adjust(toNormalizedSliderPosition: 0)
+      XCTAssertEqual(displayedSize(), "50%")
+      sizeValue.doubleClick()
+      XCTAssertEqual(displayedSize(), "75%")
+    }
+  #endif
 
   func testSamplePlanWithLargeText() {
     let app = XCUIApplication()
@@ -454,5 +495,18 @@ final class DayframeUITests: XCTestCase {
     #else
       element.tap()
     #endif
+  }
+
+  private func verifyFullscreenPreview(in app: XCUIApplication) {
+    let openPreview = app.buttons["open-story-preview"]
+    XCTAssertTrue(openPreview.waitForExistence(timeout: 5))
+    let ready = NSPredicate(format: "enabled == true AND hittable == true")
+    expectation(for: ready, evaluatedWith: openPreview)
+    waitForExpectations(timeout: 5)
+    activate(openPreview)
+    let closePreview = app.buttons["close-story-preview"]
+    XCTAssertTrue(closePreview.waitForExistence(timeout: 5))
+    activate(closePreview)
+    XCTAssertTrue(closePreview.waitForNonExistence(timeout: 5))
   }
 }

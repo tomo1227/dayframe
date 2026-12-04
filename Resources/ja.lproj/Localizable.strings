@@ -97,6 +97,10 @@
 "Allow Dayframe to add photos in Settings, then try again." = "設定でDayframeに写真の追加を許可してから、もう一度お試しください。";
 "Share" = "共有";
 "Story preview" = "ストーリーズのプレビュー";
+"Open full-screen preview" = "プレビューを全画面で表示";
+"Close preview" = "プレビューを閉じる";
+"Reset to default" = "初期値に戻す";
+"Double-click the size to reset it" = "文字サイズをダブルクリックすると初期値に戻ります";
 "Unable to export" = "書き出せませんでした";
 "%lld / %lld completed" = "%lld / %lld 完了";
 "Task details" = "タスクの詳細";
