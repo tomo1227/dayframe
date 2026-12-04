@@ -8,6 +8,7 @@ struct DayWorkspace: View {
   @State private var mode: EditorMode = .plan
   @State private var taskDraft: TaskDraft?
   @State private var detailTask: PlanTask?
+  @State private var showingPlanActions = false
   @State private var showingSection = false
   @State private var editingSection: PlanSection?
   @State private var showingExport = false
@@ -44,19 +45,14 @@ struct DayWorkspace: View {
               .accessibilityIdentifier("select-tasks")
           }
         }
-        #if os(iOS)
-          ToolbarOverflowMenu {
-            WorkspaceActions(
-              session: session, addSection: addSection, editSection: editSection)
-          }
-        #else
-          ToolbarItem {
-            Menu("Plan actions", systemImage: "ellipsis") {
+        ToolbarItem(placement: .primaryAction) {
+          Button("Plan actions", systemImage: "ellipsis", action: openPlanActions)
+            .accessibilityIdentifier("plan-actions")
+            .popover(isPresented: $showingPlanActions) {
               WorkspaceActions(
                 session: session, addSection: addSection, editSection: editSection)
             }
-          }
-        #endif
+        }
       }
       .sheet(item: $taskDraft) { draft in TaskEditor(draft: draft, session: session) }
       .sheet(item: $detailTask) { task in TaskDetailView(task: task, session: session) }
@@ -70,32 +66,48 @@ struct DayWorkspace: View {
       } message: {
         Text(session.error ?? "")
       }
+      .onChange(of: mode) { session.stopSelecting() }
       .onChange(of: session.markdown) { session.reparse() }
       .onChange(of: session.record.markdown) { session.receiveRecordChange() }
       .onChange(of: session.error) { showingError = session.error != nil }
       .onChange(of: scenePhase) { if scenePhase != .active { session.save() } }
       .task(id: session.markdown) { await session.saveAfterPause() }
-      .onDisappear(perform: session.save)
+      .onDisappear(perform: leaveWorkspace)
   }
 
-  private func addTask() { taskDraft = TaskDraft() }
+  private func addTask() {
+    session.stopSelecting()
+    taskDraft = TaskDraft()
+  }
+  private func openPlanActions() {
+    session.stopSelecting()
+    showingPlanActions = true
+  }
   private func edit(_ task: PlanTask) { taskDraft = TaskDraft(task: task) }
   private func deleteSelected() {
     let tasks = session.selectedTasks
     guard !tasks.isEmpty else { return }
     session.delete(tasks)
-    session.selection = []
+    session.stopSelecting()
   }
   private func addSection() {
+    session.stopSelecting()
     editingSection = nil
     showingSection = true
   }
   private func editSection(_ section: PlanSection) {
+    session.stopSelecting()
     editingSection = section
     showingSection = true
   }
   private func exportImage() {
+    session.stopSelecting()
     session.save()
     showingExport = true
+  }
+
+  private func leaveWorkspace() {
+    session.stopSelecting()
+    session.save()
   }
 }

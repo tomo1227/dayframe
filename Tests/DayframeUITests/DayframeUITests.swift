@@ -10,6 +10,57 @@ final class DayframeUITests: XCTestCase {
   }
 
   #if os(iOS)
+    func testSelectionHidesTaskSwipeAndContextActionsUntilDone() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launch()
+
+      let select = app.buttons["select-tasks"]
+      XCTAssertTrue(select.waitForExistence(timeout: 10))
+      select.tap()
+      let task = app.buttons["Select task, Morning routine"].firstMatch
+      XCTAssertTrue(task.waitForExistence(timeout: 5))
+      let edit = app.descendants(matching: .any)["Edit task"].firstMatch
+      let delete = app.descendants(matching: .any)["Delete task"].firstMatch
+
+      let start = app.coordinate(withNormalizedOffset: .zero)
+        .withOffset(CGVector(dx: 100, dy: task.frame.midY - app.frame.minY + 12))
+      let end = start.withOffset(CGVector(dx: 160, dy: 0))
+      start.press(forDuration: 0, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+      XCTAssertFalse(edit.exists)
+      end.press(forDuration: 0, thenDragTo: start, withVelocity: .fast, thenHoldForDuration: 0)
+      XCTAssertFalse(delete.exists)
+      end.press(forDuration: 1)
+      XCTAssertFalse(edit.exists)
+      XCTAssertTrue(task.exists)
+
+      app.buttons["done-selecting"].tap()
+      start.press(forDuration: 0, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
+      XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    func testNewTaskAndMarkdownEndSelection() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launch()
+
+      let select = app.buttons["select-tasks"]
+      XCTAssertTrue(select.waitForExistence(timeout: 10))
+      select.tap()
+      app.buttons["Select task, Morning routine"].firstMatch.tap()
+      XCTAssertTrue(app.buttons["delete-selected-tasks"].exists)
+      app.buttons["new-task"].tap()
+      XCTAssertTrue(app.textFields["task-title"].waitForExistence(timeout: 5))
+      app.buttons["Cancel"].tap()
+      XCTAssertTrue(select.waitForExistence(timeout: 5))
+      XCTAssertFalse(app.buttons["delete-selected-tasks"].exists)
+
+      select.tap()
+      app.segmentedControls.buttons["Markdown"].tap()
+      XCTAssertTrue(app.textViews["markdown-editor"].waitForExistence(timeout: 5))
+      XCTAssertTrue(select.exists)
+    }
+
     func testTaskDetailKeepsImageAttachmentsSeparateFromLinks() throws {
       let app = XCUIApplication()
       app.launchArguments = [
@@ -54,12 +105,37 @@ final class DayframeUITests: XCTestCase {
       app.launch()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 10))
 
-      app.buttons["TopOverflowBarButtonItem"].tap()
+      app.buttons["plan-actions"].tap()
       XCTAssertTrue(app.buttons["Template"].waitForExistence(timeout: 5))
       for label in ["Import Markdown", "Export Markdown", "Save", "Appearance", "Recovered drafts"]
       {
         XCTAssertFalse(app.buttons[label].exists, label)
       }
+    }
+
+    func testOpeningPlanActionsEndsSelectionWithoutChoosingAnAction() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launch()
+
+      let select = app.buttons["select-tasks"]
+      XCTAssertTrue(select.waitForExistence(timeout: 10))
+      select.tap()
+      app.buttons["Select task, Morning routine"].firstMatch.tap()
+      XCTAssertTrue(app.buttons["delete-selected-tasks"].exists)
+
+      app.buttons["plan-actions"].tap()
+      let newSection = app.buttons["New section"]
+      XCTAssertTrue(newSection.waitForExistence(timeout: 5))
+      app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+      XCTAssertTrue(newSection.waitForNonExistence(timeout: 5))
+      XCTAssertTrue(select.exists)
+      XCTAssertFalse(app.buttons["delete-selected-tasks"].exists)
+
+      app.buttons["plan-actions"].tap()
+      XCTAssertTrue(newSection.waitForExistence(timeout: 5))
+      newSection.tap()
+      XCTAssertTrue(app.textFields["Section name"].waitForExistence(timeout: 5))
     }
 
     func testMarkdownOmitsDateHeadingFromEditableMarkdown() throws {
@@ -177,7 +253,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(editor.waitForExistence(timeout: 5))
       XCTAssertTrue((editor.value as? String)?.contains("Pack lunch") == true)
 
-      app.buttons["More"].tap()
+      app.buttons["plan-actions"].tap()
       let templates = app.buttons["Template"]
       XCTAssertTrue(templates.waitForExistence(timeout: 5))
       templates.tap()

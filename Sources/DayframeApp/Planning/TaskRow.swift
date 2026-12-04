@@ -59,18 +59,28 @@ struct TaskRow: View {
           TaskContent(task: task, sectionTitle: sectionTitle, recordId: session.record.id)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
         }
-        .overlay(alignment: .topLeading) { railOverlay }
+        .overlay(alignment: .topLeading) {
+          if !session.isSelecting {
+            railOverlay
+          }
+        }
       }
     }
     .contextMenu {
-      Button("Edit task", systemImage: "pencil", action: editTask)
-      Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
+      if !session.isSelecting {
+        Button("Edit task", systemImage: "pencil", action: editTask)
+        Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
+      }
     }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("Edit task", systemImage: "pencil", action: editTask)
+      if !session.isSelecting {
+        Button("Edit task", systemImage: "pencil", action: editTask)
+      }
     }
     .swipeActions {
-      Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
+      if !session.isSelecting {
+        Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
+      }
     }
     .contentShape(Rectangle())
     .onTapGesture {

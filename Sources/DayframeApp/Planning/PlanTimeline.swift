@@ -51,7 +51,8 @@ struct PlanTimeline: View {
       }
       .padding(DayframeStyle.margin).frame(maxWidth: 720)
       .frame(maxWidth: .infinity)
-      .reorderContainer(for: PlanTask.self, in: String.self, move: moveTasks)
+      .reorderContainer(
+        for: PlanTask.self, in: String.self, isEnabled: !session.isSelecting, move: moveTasks)
     }
     .swipeActionsContainer()
   }
