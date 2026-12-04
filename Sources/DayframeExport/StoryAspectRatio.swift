@@ -20,6 +20,7 @@ public enum StoryAspectRatio: String, CaseIterable, Identifiable, Sendable {
   static let horizontalInset = 40.0
   static let rowMarkerWidth = 36.0
   static let rowSpacing = 12.0
+  static let columnSpacing = 16.0
 
   var verticalInset: Double {
     switch self {
@@ -29,12 +30,13 @@ public enum StoryAspectRatio: String, CaseIterable, Identifiable, Sendable {
     }
   }
 
-  var rowTextWidth: Double {
-    canvasSize.width - 2 * Self.horizontalInset - Self.rowMarkerWidth - Self.rowSpacing
+  func columnWidth(count: Int) -> Double {
+    (canvasSize.width - 2 * Self.horizontalInset - Double(count - 1) * Self.columnSpacing)
+      / Double(count)
   }
 
   var rowsHeight: Double {
-    // Leave space for a two-line date, the divider, progress, and the page footer.
-    canvasSize.height - 2 * verticalInset - 190
+    // Leave space for a two-line date, the divider and progress.
+    canvasSize.height - 2 * verticalInset - 170
   }
 }

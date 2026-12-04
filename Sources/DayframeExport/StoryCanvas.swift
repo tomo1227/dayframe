@@ -28,8 +28,21 @@ public struct StoryCanvas: View {
       Rectangle().fill(options.template.accent ?? options.foreground)
         .frame(height: options.template == .editorial ? 2 : 0.5)
         .padding(.bottom, 18)
-      VStack(alignment: .leading, spacing: 0) {
-        ForEach(page.entries) { entry in StoryRow(entry: entry, options: options) }
+      let width = aspectRatio.columnWidth(count: page.columns.count)
+      HStack(alignment: .top, spacing: StoryAspectRatio.columnSpacing) {
+        ForEach(page.columns.indices, id: \.self) { index in
+          let column = page.columns[index]
+          VStack(alignment: .leading, spacing: 0) {
+            ForEach(column) { entry in
+              StoryRow(entry: entry, options: options, columnWidth: width / page.bodyScale)
+            }
+          }
+          .fixedSize()
+          .scaleEffect(page.bodyScale, anchor: .topLeading)
+          .frame(
+            width: width, height: column.reduce(0) { $0 + $1.height } * page.bodyScale,
+            alignment: .topLeading)
+        }
       }
       Spacer(minLength: 12)
       if options.showProgress {
@@ -40,10 +53,7 @@ public struct StoryCanvas: View {
         .foregroundStyle(options.template.accent ?? options.foreground)
         .font(.custom("HelveticaNeue", fixedSize: 11)).padding(.bottom, 12)
       }
-      Spacer()
-      if page.total > 1 {
-        Text("\(page.id + 1) / \(page.total)").font(.custom("HelveticaNeue", fixedSize: 9))
-      }
+      Spacer(minLength: 0)
     }
     .padding(.horizontal, StoryAspectRatio.horizontalInset)
     .padding(.vertical, aspectRatio.verticalInset)

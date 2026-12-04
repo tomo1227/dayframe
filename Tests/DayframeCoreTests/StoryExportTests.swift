@@ -23,29 +23,32 @@ struct StoryExportTests {
     let markdown =
       "- Run `swift test`\n  Check `status`\n```swift\n  let n = 1\n```\nUse `n`\n- Done"
     let plan = MarkdownParser.parse(markdown, date: .now)
-    let entries = StoryPaginator.pages(for: plan, options: StoryOptions(), markdown: markdown)
-      .flatMap(\.entries)
+    let page = StoryLayout.page(for: plan, options: StoryOptions(), markdown: markdown)
+    let entries = page.columns.flatMap { $0 }
     let titles = ["Run `swift test`", "```swift\n  let n = 1\n```", "Use `n`", "Done"]
     #expect(entries.map(\.title) == titles)
     #expect(entries.first?.description == "Check `status`")
     #expect(entries.filter(\.isCode).count == 2)
+    #expect(page.columns.count == 1)
+    #expect(page.bodyScale == 1)
   }
 
-  @Test func largerTextRepaginatesWithoutLosingTasksOrCode() {
+  @Test func largerTextFitsWithoutLosingTasksOrCode() {
     let code = "```\n" + (0..<40).map { "line \($0)" }.joined(separator: "\n") + "\n```"
     let markdown = (0..<25).map { "- Task \($0)" }.joined(separator: "\n") + "\n" + code
     let plan = MarkdownParser.parse(markdown, date: .now)
     var options = StoryOptions()
-    let normal = StoryPaginator.pages(for: plan, options: options, markdown: markdown)
+    let normal = StoryLayout.page(for: plan, options: options, markdown: markdown)
     options.textScale = StoryOptions.textScaleRange.upperBound
-    let larger = StoryPaginator.pages(for: plan, options: options, markdown: markdown)
-    #expect(larger.count > normal.count)
-    #expect(larger.allSatisfy { $0.entries.reduce(0) { $0 + $1.height } <= 330 })
-    #expect(larger.flatMap(\.entries).filter { !$0.isCode }.map(\.title) == plan.tasks.map(\.title))
-    #expect(larger.flatMap(\.entries).filter(\.isCode).map(\.title).joined(separator: "\n") == code)
+    let larger = StoryLayout.page(for: plan, options: options, markdown: markdown)
+    let entries = larger.columns.flatMap { $0 }
+    #expect(larger.bodyScale < normal.bodyScale)
+    expectFits(larger, ratio: options.aspectRatio)
+    #expect(entries.filter { !$0.isCode }.map(\.title) == plan.tasks.map(\.title))
+    #expect(entries.filter(\.isCode).map(\.title).joined(separator: "\n") == code)
   }
 
-  @Test func longPlansPaginateWithoutDroppingTasks() {
+  @MainActor @Test func longPlansExportBothColumnsInOnePNG() throws {
     let markdown =
       "## Work\n"
       + (0..<60).map { "- [ ] 09:00 Task \($0)\n  A thoughtful description" }.joined(
@@ -53,10 +56,31 @@ struct StoryExportTests {
     let plan = MarkdownParser.parse(markdown, date: .now)
     var options = StoryOptions()
     options.includedSections = Set(plan.sections.map(\.id))
-    let pages = StoryPaginator.pages(for: plan, options: options)
-    #expect(pages.count > 1)
-    #expect(pages.flatMap(\.entries).count == 60)
-    #expect(pages.allSatisfy { $0.entries.reduce(0) { $0 + $1.height } <= 330 })
+    let page = StoryLayout.page(for: plan, options: options)
+    #expect(page.columns.count == 2)
+    #expect(page.columns.flatMap { $0 }.map(\.title) == plan.tasks.map(\.title))
+    expectFits(page, ratio: options.aspectRatio)
+
+    let url = try StoryRenderer.export(
+      plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
+    let directory = url.deletingLastPathComponent()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    #expect(try FileManager.default.contentsOfDirectory(atPath: directory.path) == ["Dayframe.png"])
+    let source = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+    let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    #expect(image.width == 1080 && image.height == 1920)
+    let context = try #require(
+      CGContext(
+        data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+        bytesPerRow: image.width, space: CGColorSpaceCreateDeviceGray(),
+        bitmapInfo: CGImageAlphaInfo.none.rawValue))
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
+    for range in [130..<510, 570..<950] {
+      #expect((450..<950).contains { y in
+        range.contains { x in pixels[y * context.bytesPerRow + x] < 128 }
+      })
+    }
   }
 
   @Test(arguments: StoryAspectRatio.allCases)
@@ -71,12 +95,12 @@ struct StoryExportTests {
     options.aspectRatio = ratio
     options.textScale = StoryOptions.textScaleRange.upperBound
     options.includedSections = Set(plan.sections.map(\.id))
-    let pages = StoryPaginator.pages(for: plan, options: options, markdown: markdown)
-    let entries = pages.flatMap(\.entries)
+    let page = StoryLayout.page(for: plan, options: options, markdown: markdown)
+    let entries = page.columns.flatMap { $0 }
     let taskEntries = entries.filter { !$0.isCode }
 
-    #expect(pages.count > 1)
-    #expect(pages.allSatisfy { $0.entries.reduce(0) { $0 + $1.height } <= ratio.rowsHeight })
+    #expect(page.bodyScale < 1)
+    expectFits(page, ratio: ratio)
     #expect(taskEntries.map(\.title).joined().replacingOccurrences(of: "\n", with: "") == task.title)
     #expect(
       taskEntries.map(\.description).joined().replacingOccurrences(of: "\n", with: "")
@@ -90,7 +114,7 @@ struct StoryExportTests {
     let plan = MarkdownParser.parse("- Task", date: .now)
     var options = StoryOptions()
     options.aspectRatio = ratio
-    let page = try #require(StoryPaginator.pages(for: plan, options: options).first)
+    let page = StoryLayout.page(for: plan, options: options)
     let data = try StoryRenderer.png(
       plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
     let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
@@ -114,7 +138,7 @@ struct StoryExportTests {
     let plan = MarkdownParser.parse("- Task", date: date)
     var options = StoryOptions()
     options.dateScale = scale
-    let page = try #require(StoryPaginator.pages(for: plan, options: options).first)
+    let page = StoryLayout.page(for: plan, options: options)
     let data = try StoryRenderer.png(
       plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
     let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
@@ -145,7 +169,7 @@ struct StoryExportTests {
       options.dateScale = StoryOptions.dateScaleRange.upperBound
       options.textScale = StoryOptions.textScaleRange.upperBound
       options.includedSections = Set(plan.sections.map(\.id))
-      let page = try #require(StoryPaginator.pages(for: plan, options: options).first)
+      let page = StoryLayout.page(for: plan, options: options)
       let data = try StoryRenderer.png(
         plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
       let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
@@ -155,6 +179,13 @@ struct StoryExportTests {
       #expect(data.count > 20_000)
       try data.write(
         to: URL.temporaryDirectory.appending(path: "dayframe-\(template.rawValue).png"))
+    }
+  }
+
+  private func expectFits(_ page: StoryPage, ratio: StoryAspectRatio) {
+    #expect(page.bodyScale > 0 && page.bodyScale <= 1)
+    for column in page.columns {
+      #expect(column.reduce(0) { $0 + $1.height } * page.bodyScale <= ratio.rowsHeight + 0.001)
     }
   }
 }

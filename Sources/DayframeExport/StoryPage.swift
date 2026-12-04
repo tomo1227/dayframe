@@ -1,5 +1,4 @@
-public struct StoryPage: Identifiable, Equatable, Sendable {
-  public let id: Int
-  public let entries: [StoryEntry]
-  public let total: Int
+public struct StoryPage: Equatable, Sendable {
+  public let columns: [[StoryEntry]]
+  public let bodyScale: Double
 }

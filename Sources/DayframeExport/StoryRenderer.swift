@@ -26,18 +26,16 @@ public enum StoryRenderer {
   }
 
   public static func export(
-    plan: DailyPlan, pages: [StoryPage], options: StoryOptions, locale: Locale
-  ) throws -> [URL] {
+    plan: DailyPlan, page: StoryPage, options: StoryOptions, locale: Locale
+  ) throws -> URL {
     let directory = URL.temporaryDirectory.appending(
       path: "Dayframe-\(UUID())", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     do {
-      return try pages.map { page in
-        let url = directory.appending(path: "Dayframe-\(page.id + 1).png")
-        try png(plan: plan, page: page, options: options, locale: locale).write(
-          to: url, options: .atomic)
-        return url
-      }
+      let url = directory.appending(path: "Dayframe.png")
+      try png(plan: plan, page: page, options: options, locale: locale).write(
+        to: url, options: .atomic)
+      return url
     } catch {
       try? FileManager.default.removeItem(at: directory)
       throw error

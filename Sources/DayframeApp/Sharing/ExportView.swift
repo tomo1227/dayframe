@@ -8,9 +8,8 @@ struct ExportView: View {
   @AppStorage("preferredStoryTemplate") private var preferredTemplate: StoryTemplate = .editorial
   @State private var options: StoryOptions
   @State private var renderedOptions: StoryOptions?
-  @State private var pages: [StoryPage] = []
-  @State private var selectedPage = 0
-  @State private var urls: [URL] = []
+  @State private var page: StoryPage?
+  @State private var url: URL?
   @State private var document: PNGDocument?
   @State private var saving = false
   @State private var error: String?
@@ -46,13 +45,15 @@ struct ExportView: View {
         ToolbarItemGroup(placement: .primaryAction) {
           Button("Save PNG", systemImage: "square.and.arrow.down", action: savePNG)
             .disabled(!canExport)
-          ShareLink(items: urls) { Label("Share", systemImage: "square.and.arrow.up") }
-            .disabled(!canExport)
+          ShareLink(items: url.map { [$0] } ?? []) {
+            Label("Share", systemImage: "square.and.arrow.up")
+          }
+          .disabled(!canExport)
         }
       }
       .fileExporter(
         isPresented: $saving, document: document, contentType: .png,
-        defaultFilename: "Dayframe-\(selectedPage + 1).png", onCompletion: receiveSave
+        defaultFilename: "Dayframe.png", onCompletion: receiveSave
       )
       .alert("Unable to export", isPresented: $showingError) {
       } message: {
@@ -68,13 +69,13 @@ struct ExportView: View {
     .frame(idealWidth: 780, idealHeight: 780)
   }
 
-  private var canExport: Bool { renderedOptions == options && !urls.isEmpty }
+  private var canExport: Bool { renderedOptions == options && url != nil }
 
   private var preview: some View {
     let matchesRatio = renderedOptions?.aspectRatio == options.aspectRatio
     return StoryPreview(
-      plan: plan, pages: matchesRatio ? pages : [],
-      options: matchesRatio ? renderedOptions ?? options : options, selectedPage: $selectedPage)
+      plan: plan, page: matchesRatio ? page : nil,
+      options: matchesRatio ? renderedOptions ?? options : options)
   }
 
   private var settings: some View {
@@ -93,12 +94,9 @@ struct ExportView: View {
   private func render() async {
     do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
     do {
-      let newPages = StoryPaginator.pages(for: plan, options: options, markdown: markdown)
-      let newURLs = try StoryRenderer.export(
-        plan: plan, pages: newPages, options: options, locale: locale)
-      pages = newPages
-      selectedPage = min(selectedPage, max(0, pages.count - 1))
-      urls = newURLs
+      let newPage = StoryLayout.page(for: plan, options: options, markdown: markdown)
+      url = try StoryRenderer.export(plan: plan, page: newPage, options: options, locale: locale)
+      page = newPage
       renderedOptions = options
     } catch {
       report(error)
@@ -106,8 +104,8 @@ struct ExportView: View {
   }
   private func savePNG() {
     do {
-      guard canExport, urls.indices.contains(selectedPage) else { return }
-      document = PNGDocument(data: try Data(contentsOf: urls[selectedPage]))
+      guard canExport, let url else { return }
+      document = PNGDocument(data: try Data(contentsOf: url))
       saving = true
     } catch { report(error) }
   }

@@ -3,12 +3,13 @@ import SwiftUI
 struct StoryRow: View {
   let entry: StoryEntry
   let options: StoryOptions
+  let columnWidth: Double
 
   var body: some View {
     HStack(alignment: .top, spacing: StoryAspectRatio.rowSpacing) {
       VStack(alignment: .leading, spacing: 6) {
         if !entry.isCode {
-          Text(entry.time ?? (entry.isContinuation ? "↳" : "—"))
+          Text(entry.time ?? "—")
             .font(.custom("Menlo-Regular", fixedSize: options.bodySize(10)))
             .foregroundStyle(options.template.accent ?? options.foreground)
             .minimumScaleFactor(0.65)
@@ -46,7 +47,10 @@ struct StoryRow: View {
             .lineSpacing(2).padding(.top, 3)
         }
       }
-      .frame(width: options.aspectRatio.rowTextWidth, alignment: .leading)
+      .fixedSize(horizontal: false, vertical: true)
+      .frame(
+        width: columnWidth - StoryAspectRatio.rowMarkerWidth - StoryAspectRatio.rowSpacing,
+        alignment: .leading)
     }
     .frame(height: entry.height, alignment: .top)
     .foregroundStyle(options.foreground)
