@@ -64,6 +64,8 @@ struct DaySidebar: View {
             Button("Delete day", systemImage: "trash", role: .destructive) {
               delete(record)
             }
+            .labelStyle(.iconOnly)
+            .tint(.red)
           }
         }
       }
