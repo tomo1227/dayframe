@@ -62,13 +62,13 @@ struct DayWorkspace: View {
               WorkspaceActions(
                 session: session, addSection: addSection, editSection: editSection,
                 importMarkdown: importMarkdown, exportMarkdown: exportMarkdown,
-      .sheet(item: $detailTask) { task in TaskDetailView(task: task, session: session) }
                 showRecovery: showRecovery)
             }
           }
         #endif
       }
       .sheet(item: $taskDraft) { draft in TaskEditor(draft: draft, session: session) }
+      .sheet(item: $detailTask) { task in TaskDetailView(task: task, session: session) }
       .sheet(isPresented: $showingSection) {
         SectionEditor(section: editingSection, session: session)
       }
