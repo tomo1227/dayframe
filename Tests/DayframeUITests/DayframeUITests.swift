@@ -366,7 +366,8 @@ final class DayframeUITests: XCTestCase {
       let editor = app.textViews["markdown-editor"]
       XCTAssertTrue(editor.waitForExistence(timeout: 5))
       let markdown = editor.value as? String ?? ""
-      XCTAssertNotNil(markdown.range(of: #"09:(?!00)[0-5][0-9] Timed task"#, options: .regularExpression))
+      XCTAssertNotNil(
+        markdown.range(of: #"09:(?!00)[0-5][0-9] Timed task"#, options: .regularExpression))
     }
   #endif
 

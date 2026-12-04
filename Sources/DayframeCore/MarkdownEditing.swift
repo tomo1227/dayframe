@@ -77,7 +77,7 @@ public enum MarkdownEditing {
     _ task: PlanTask, to destination: PlanTask?, plan: DailyPlan, in markdown: String
   ) -> String {
     if let destination, destination.id == task.id { return markdown }
-    var lines = markdown.components(separatedBy: "\n")
+    let lines = markdown.components(separatedBy: "\n")
     guard let range = block(for: task, lines: lines) else { return markdown }
     let blockLines = Array(lines[range])
     let insertion: Int

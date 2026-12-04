@@ -79,7 +79,8 @@ final class EditorSession {
       do {
         try RecoveryArchive.save(markdown, dayKey: record.dayKey)
         error = String(
-          localized: "This plan was edited in another window. Your draft was saved in Dayframe/Recovered.")
+          localized:
+            "This plan was edited in another window. Your draft was saved in Dayframe/Recovered.")
       } catch {
         self.error = error.localizedDescription
         return

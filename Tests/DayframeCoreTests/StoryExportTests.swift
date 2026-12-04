@@ -77,9 +77,10 @@ struct StoryExportTests {
     context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
     let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
     for range in [130..<510, 570..<950] {
-      #expect((450..<950).contains { y in
-        range.contains { x in pixels[y * context.bytesPerRow + x] < 128 }
-      })
+      #expect(
+        (450..<950).contains { y in
+          range.contains { x in pixels[y * context.bytesPerRow + x] < 128 }
+        })
     }
   }
 
@@ -101,7 +102,8 @@ struct StoryExportTests {
 
     #expect(page.bodyScale < 1)
     expectFits(page, ratio: ratio)
-    #expect(taskEntries.map(\.title).joined().replacingOccurrences(of: "\n", with: "") == task.title)
+    #expect(
+      taskEntries.map(\.title).joined().replacingOccurrences(of: "\n", with: "") == task.title)
     #expect(
       taskEntries.map(\.description).joined().replacingOccurrences(of: "\n", with: "")
         == task.description)
@@ -132,7 +134,9 @@ struct StoryExportTests {
   }
 
   @MainActor
-  @Test(arguments: [StoryOptions.dateScaleRange.lowerBound, 1, StoryOptions.dateScaleRange.upperBound])
+  @Test(arguments: [
+    StoryOptions.dateScaleRange.lowerBound, 1, StoryOptions.dateScaleRange.upperBound,
+  ])
   func dateHeadingStaysCloseToDivider(scale: Double) throws {
     let date = Date(timeIntervalSince1970: 1_789_992_000)
     let plan = MarkdownParser.parse("- Task", date: date)
@@ -150,12 +154,14 @@ struct StoryExportTests {
         bitmapInfo: CGImageAlphaInfo.none.rawValue))
     context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
     let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
-    let dividerY = try #require((0..<image.height).first { y in
-      (120..<960).allSatisfy { pixels[y * context.bytesPerRow + $0] < 128 }
-    })
-    let headingBottom = try #require((0..<dividerY).last { y in
-      (120..<960).contains { pixels[y * context.bytesPerRow + $0] < 128 }
-    })
+    let dividerY = try #require(
+      (0..<image.height).first { y in
+        (120..<960).allSatisfy { pixels[y * context.bytesPerRow + $0] < 128 }
+      })
+    let headingBottom = try #require(
+      (0..<dividerY).last { y in
+        (120..<960).contains { pixels[y * context.bytesPerRow + $0] < 128 }
+      })
     #expect(dividerY - headingBottom <= 65)
   }
 
