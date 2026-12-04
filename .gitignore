@@ -5,6 +5,7 @@
 xcuserdata/
 /DerivedData/
 .build/
+.swiftpm/
 
 # Local dependencies, credentials, and generated files
 node_modules/
