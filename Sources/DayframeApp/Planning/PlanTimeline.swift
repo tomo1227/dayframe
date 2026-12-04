@@ -45,7 +45,7 @@ struct PlanTimeline: View {
           sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail)
         if !untimed.isEmpty {
           TaskGroup(
-            title: String(localized: "Anytime"), collectionID: "untimed", tasks: untimed,
+            title: String(localized: "Remind"), collectionID: "untimed", tasks: untimed,
             sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail)
         }
       }
