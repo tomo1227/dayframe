@@ -11,6 +11,7 @@ final class EditorSession {
   let repository: DayRepository
   private var savedMarkdown: String
   private var lastRecordMarkdown: String
+  @ObservationIgnored private var parsedMarkdown: String
 
   init(record: DayRecord, context: ModelContext) {
     self.record = record
@@ -19,13 +20,16 @@ final class EditorSession {
     markdown = editingMarkdown
     savedMarkdown = editingMarkdown
     lastRecordMarkdown = record.markdown
+    parsedMarkdown = record.markdown
     plan = record.plan
     if editingMarkdown != record.markdown { reparse() }
   }
 
   func reparse() {
-    plan = MarkdownParser.parse(
-      markdown, date: record.displayDate(), previous: plan, dayId: record.id)
+    let date = record.displayDate()
+    guard markdown != parsedMarkdown || date != plan.date else { return }
+    plan = MarkdownParser.parse(markdown, date: date, previous: plan, dayId: record.id)
+    parsedMarkdown = markdown
   }
 
   func setMarkdown(_ value: String) {
@@ -107,18 +111,16 @@ final class EditorSession {
     self.selection = selection
   }
 
-  /// Reorders tasks to `order` by moving each displaced task back onto its
-  /// target position, re-parsing between steps so task identities survive.
+  /// Publishes the drop immediately; the workspace saves it after a pause.
   func reorder(_ order: [PlanTask]) {
-    guard order.count > 1 else { return }
-    var current = plan.tasks
-    guard Set(current.map(\.id)) == Set(order.map(\.id)) else { return }
-    for (index, target) in order.enumerated() {
-      guard current.indices.contains(index), current[index].id != target.id else { continue }
-      guard let actual = current.first(where: { $0.id == target.id }) else { continue }
-      setMarkdown(MarkdownEditing.movingTask(actual, to: current[index], plan: plan, in: markdown))
-      current = plan.tasks
+    reparse()
+    guard let reordered = MarkdownEditing.reorderingTasks(order.map(\.id), plan: plan, in: markdown)
+    else {
+      error = String(localized: "Could not reorder tasks. Please try again.")
+      return
     }
-    save()
+    markdown = reordered.markdown
+    plan = reordered.plan
+    parsedMarkdown = reordered.markdown
   }
 }

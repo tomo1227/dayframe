@@ -53,8 +53,7 @@ struct PlanTimeline: View {
   }
 
   /// Applies a same-group reorder difference and rebuilds the full task order.
-  /// Cross-group moves are ignored: a task's group follows its scheduled time,
-  /// which dragging cannot change.
+  /// Cross-group moves are ignored so dragging never adds or removes a time.
   private func moveTasks(_ difference: ReorderDifference<UUID, String>) {
     guard !session.isSelecting else { return }
     let groups = ["timed", "untimed"]

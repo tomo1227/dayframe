@@ -1,5 +1,6 @@
 "Dayframe" = "Dayframe";
 "This item changed on another device. Close the editor and try again." = "This item changed on another device. Close the editor and try again.";
+"Could not reorder tasks. Please try again." = "Could not reorder tasks. Please try again.";
 "Recovered drafts" = "Recovered drafts";
 "No recovered drafts" = "No recovered drafts";
 "Restore this draft?" = "Restore this draft?";

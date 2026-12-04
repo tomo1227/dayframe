@@ -1,5 +1,6 @@
 "Dayframe" = "Dayframe";
 "This item changed on another device. Close the editor and try again." = "別の端末でこの項目が変更されました。編集画面を閉じて、もう一度開いてください。";
+"Could not reorder tasks. Please try again." = "タスクを並べ替えられませんでした。もう一度お試しください。";
 "Recovered drafts" = "復旧用の下書き";
 "No recovered drafts" = "復旧用の下書きはありません";
 "Restore this draft?" = "この下書きを復元しますか？";

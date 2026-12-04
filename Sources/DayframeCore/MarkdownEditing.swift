@@ -94,6 +94,47 @@ public enum MarkdownEditing {
     return inserting(blockLines, at: insertion, removing: range, in: markdown)
   }
 
+  /// Replaces task blocks in their existing slots, keeping each slot's scheduled time.
+  public static func reorderingTasks(
+    _ order: [UUID], plan: DailyPlan, in markdown: String
+  ) -> (markdown: String, plan: DailyPlan)? {
+    let taskIDs = Set(plan.tasks.map(\.id))
+    guard order.count == plan.tasks.count, taskIDs.count == order.count, Set(order) == taskIDs
+    else { return nil }
+    let tasksByID = Dictionary(uniqueKeysWithValues: plan.tasks.map { ($0.id, $0) })
+    let lines = markdown.components(separatedBy: "\n")
+    var reorderedLines: [String] = []
+    reorderedLines.reserveCapacity(lines.count)
+    var previous = plan
+    var cursor = 0
+    for (index, slot) in plan.tasks.enumerated() {
+      guard var task = tasksByID[order[index]],
+        let slotBlock = block(for: slot, lines: lines), slotBlock.lowerBound >= cursor,
+        let taskBlock = block(for: task, lines: lines),
+        case .task(let title, let time, let completed) = MarkdownLine.read(lines[task.sourceLine]),
+        title == task.title, time == task.scheduledTime, completed == task.isCompleted,
+        (time == nil) == (slot.scheduledTime == nil)
+      else { return nil }
+      var header = lines[task.sourceLine]
+      if let time, let slotTime = slot.scheduledTime, time != slotTime {
+        guard let timeRange = header.range(of: time) else { return nil }
+        header.replaceSubrange(timeRange, with: slotTime)
+      }
+      reorderedLines.append(contentsOf: lines[cursor..<slotBlock.lowerBound])
+      reorderedLines.append(header)
+      reorderedLines.append(contentsOf: lines[taskBlock.dropFirst()])
+      cursor = slotBlock.upperBound
+
+      // Match against the destination order and section so duplicate titles keep their IDs.
+      task.sectionId = slot.sectionId
+      previous.tasks[index] = task
+    }
+    reorderedLines.append(contentsOf: lines[cursor...])
+    let reorderedMarkdown = reorderedLines.joined(separator: "\n")
+    let reorderedPlan = MarkdownParser.parse(reorderedMarkdown, date: plan.date, previous: previous)
+    return (reorderedMarkdown, reorderedPlan)
+  }
+
   public static func addingTask(
     title: String, time: String, description: String,
     section: PlanSection?, plan: DailyPlan, in markdown: String

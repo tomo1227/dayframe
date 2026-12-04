@@ -55,6 +55,58 @@ struct MarkdownEditingTests {
     #expect(deleted.contains("- Dinner"))
   }
 
+  @Test func timedReorderKeepsTimeSlotsAndMovesWholeTaskBlocks() throws {
+    let source = """
+      ## Morning
+      * [X] 09:00 First
+      @note @image photo.png
+      - Anytime
+
+      > Keep here
+      ## Afternoon
+      + 13:15 Second
+      - [ ] 16:30 Third
+        Bring notes
+      """
+    let plan = MarkdownParser.parse(source, date: .now)
+    let order = [plan.tasks[2].id, plan.tasks[1].id, plan.tasks[0].id, plan.tasks[3].id]
+    let reordered = try #require(MarkdownEditing.reorderingTasks(order, plan: plan, in: source))
+    #expect(
+      reordered.markdown == """
+        ## Morning
+        + 09:00 Second
+        - Anytime
+
+        > Keep here
+        ## Afternoon
+        * [X] 13:15 First
+        @note @image photo.png
+        - [ ] 16:30 Third
+          Bring notes
+        """)
+    #expect(reordered.plan.tasks.map(\.id) == order)
+  }
+
+  @Test func reorderingMatchingTitlesKeepsIdentitiesAndEachDestinationTime() throws {
+    let source = "- 09:00 Call\n  First contact\n- 12:00 Lunch\n- 15:00 Call\n@note Second contact"
+    let plan = MarkdownParser.parse(source, date: .now)
+    let order = [plan.tasks[1].id, plan.tasks[2].id, plan.tasks[0].id]
+    let reordered = try #require(MarkdownEditing.reorderingTasks(order, plan: plan, in: source))
+    #expect(reordered.plan.tasks.map(\.id) == order)
+    #expect(reordered.plan.tasks.map(\.scheduledTime) == ["09:00", "12:00", "15:00"])
+    #expect(reordered.plan.tasks.map(\.description) == ["", "Second contact", "First contact"])
+  }
+
+  @Test func untimedReorderDoesNotAddTimesOrDisplaceTimedTasks() throws {
+    let source = "- First\n- 09:00 Timed\n- [x] Second"
+    let plan = MarkdownParser.parse(source, date: .now)
+    let order = [plan.tasks[2].id, plan.tasks[1].id, plan.tasks[0].id]
+    let reordered = try #require(MarkdownEditing.reorderingTasks(order, plan: plan, in: source))
+    #expect(reordered.markdown == "- [x] Second\n- 09:00 Timed\n- First")
+    let crossGroupOrder = [plan.tasks[1].id, plan.tasks[0].id, plan.tasks[2].id]
+    #expect(MarkdownEditing.reorderingTasks(crossGroupOrder, plan: plan, in: source) == nil)
+  }
+
   @Test func addingToSectionAndValidatingTimes() {
     let plan = MarkdownParser.parse(source, date: .now)
     let added = MarkdownEditing.addingTask(
