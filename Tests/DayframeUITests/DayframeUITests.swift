@@ -61,6 +61,22 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(select.exists)
     }
 
+    func testTwoFingerTapTogglesBetweenPlanAndMarkdown() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launch()
+
+      let planHeading = app.staticTexts["plan-date-heading"]
+      XCTAssertTrue(planHeading.waitForExistence(timeout: 10))
+      planHeading.twoFingerTap()
+      XCTAssertTrue(app.textViews["markdown-editor"].waitForExistence(timeout: 5))
+
+      let markdownHeading = app.staticTexts["markdown-heading"]
+      XCTAssertTrue(markdownHeading.waitForExistence(timeout: 5))
+      markdownHeading.twoFingerTap()
+      XCTAssertTrue(planHeading.waitForExistence(timeout: 5))
+    }
+
     func testTaskDetailKeepsImageAttachmentsSeparateFromLinks() throws {
       let app = XCUIApplication()
       app.launchArguments = [

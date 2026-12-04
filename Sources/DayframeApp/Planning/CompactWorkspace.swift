@@ -26,9 +26,15 @@ struct CompactWorkspace: View {
 
   @ContentBuilder private var content: some View {
     if mode == .plan {
-      PlanTimeline(session: session, edit: edit, openDetail: openDetail)
+      PlanTimeline(
+        session: session, edit: edit, openDetail: openDetail,
+        onTwoFingerTapHeader: toggleMode)
     } else {
-      MarkdownEditor(session: session)
+      MarkdownEditor(session: session, onTwoFingerTapHeader: toggleMode)
     }
+  }
+
+  private func toggleMode() {
+    mode = mode == .plan ? .markdown : .plan
   }
 }

@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MarkdownEditor: View {
   @Bindable var session: EditorSession
+  var onTwoFingerTapHeader: () -> Void = {}
   #if os(iOS)
     @Environment(\.calendar) private var calendar
     @FocusState private var isEditing: Bool
@@ -15,6 +16,12 @@ struct MarkdownEditor: View {
       Label("Markdown", systemImage: "text.alignleft")
         .font(DayframeStyle.japaneseHeading(size: 15, relativeTo: .headline))
         .foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        #if os(iOS)
+          .gesture(TwoFingerTapGesture(action: onTwoFingerTapHeader))
+        #endif
+        .accessibilityIdentifier("markdown-heading")
         .padding(DayframeStyle.spacing)
       Divider()
       editor
