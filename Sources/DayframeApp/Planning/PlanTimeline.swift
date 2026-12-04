@@ -2,12 +2,11 @@ import DayframeCore
 import SwiftUI
 
 struct PlanTimeline: View {
-  @Environment(\.calendar) private var calendar
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.locale) private var locale
   let session: EditorSession
-  let openDetail: (PlanTask) -> Void
   let edit: (PlanTask) -> Void
+  let openDetail: (PlanTask) -> Void
 
   var body: some View {
     let plan = session.plan
@@ -16,27 +15,29 @@ struct PlanTimeline: View {
     let sectionTitles = Dictionary(uniqueKeysWithValues: plan.sections.map { ($0.id, $0.title) })
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 12) {
-        HStack(alignment: .firstTextBaseline) {
-          Text(session.plan.date, format: .dateTime.weekday(.wide).locale(locale))
-            .font(DayframeStyle.japaneseHeading(size: 20, relativeTo: .title3))
-            .foregroundStyle(DayframeStyle.ink(in: colorScheme))
-          Spacer()
-          if calendar.isDateInToday(session.plan.date) {
-            Image(systemName: "sun.max")
-              .font(.system(size: 17, weight: .light))
-              .foregroundStyle(DayframeStyle.accent(in: colorScheme))
-              .accessibilityHidden(true)
-          }
-        }
-        Text(session.plan.date, format: .dateTime.month(.wide).day().year().locale(locale))
+        let weekday = plan.date.formatted(
+          .dateTime.weekday(.abbreviated).locale(locale))
+        let numericDate = plan.date.formatted(
+          Date.FormatStyle(date: .numeric).locale(locale))
+        Text(verbatim: "\(numericDate)(\(weekday))")
           .font(DayframeStyle.japaneseHeading(size: 34, relativeTo: .largeTitle))
           .foregroundStyle(DayframeStyle.ink(in: colorScheme))
-        ProgressView(value: session.plan.progress)
+        ProgressView(value: plan.progress)
           .progressViewStyle(RailProgressStyle())
           .accessibilityLabel("Completion")
-        Text("\(session.plan.completedCount) / \(session.plan.tasks.count) completed")
-          .font(.callout).monospacedDigit().foregroundStyle(.secondary)
-        if session.plan.tasks.isEmpty {
+          .padding(.vertical, 4)  // breathing room around the 10pt capsule.
+        HStack(spacing: 4) {
+          Text("\(plan.completedCount)")
+            .font(.callout.weight(.semibold)).monospacedDigit()
+            .foregroundStyle(DayframeStyle.accent(in: colorScheme))
+          Text("/")
+          Text("\(plan.tasks.count)")
+            .font(.callout).monospacedDigit()
+          Text("completed")
+        }
+        .font(.callout)
+        .foregroundStyle(.secondary)
+        if plan.tasks.isEmpty {
           ContentUnavailableView("An open day", systemImage: "sun.max", description: Text(""))
         }
         TaskGroup(
@@ -91,23 +92,22 @@ struct PlanTimeline: View {
   }
 }
 
-/// A flat 2pt line in 藍 over a rail-colored track — the timetable reads time
-/// as lines, so progress is a line too, not a capsule.
+/// A rounded 10pt capsule of 藍 over a rail-colored track. The capsule is the
+/// one loud element of the plan screen — everything else stays quiet around it.
 private struct RailProgressStyle: ProgressViewStyle {
   @Environment(\.colorScheme) private var scheme
 
   func makeBody(configuration: Configuration) -> some View {
     GeometryReader { proxy in
       ZStack(alignment: .leading) {
-        Rectangle()
-          .fill(DayframeStyle.rail(in: scheme).opacity(0.45))
-          .frame(height: 2)
-        Rectangle()
+        Capsule()
+          .fill(DayframeStyle.rail(in: scheme).opacity(0.4))
+        Capsule()
           .fill(DayframeStyle.accent(in: scheme))
-          .frame(width: proxy.size.width * (configuration.fractionCompleted ?? 0), height: 2)
+          .frame(width: max(10, proxy.size.width * (configuration.fractionCompleted ?? 0)))
       }
     }
-    .frame(height: 2)
+    .frame(height: 10)
     .frame(maxWidth: .infinity)
   }
 }

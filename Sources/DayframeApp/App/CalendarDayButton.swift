@@ -16,18 +16,26 @@ struct CalendarDayButton: View {
       Text(date, format: dateFormat.day())
         .monospacedDigit()
         .fontWeight(isSelected || isToday ? .bold : .regular)
-        .foregroundStyle(isToday ? AnyShapeStyle(DayframeStyle.accent(in: colorScheme)) : AnyShapeStyle(.primary))
+        .foregroundStyle(
+          isToday
+            ? AnyShapeStyle(DayframeStyle.citrus(in: colorScheme)) : AnyShapeStyle(.primary)
+        )
         .minimumScaleFactor(0.6)
         .lineLimit(1)
-        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity, minHeight: 44)
+        .background {
+          // The selected day gets a 藍 wash behind the number; today's
+          // number is 蜜柑 text. One round marker, no thin ring.
+          RoundedRectangle(cornerRadius: 10)
+            .fill(DayframeStyle.accent(in: colorScheme).opacity(0.14))
+            .opacity(isSelected ? 1 : 0)
+        }
         .overlay {
-          // The selected day becomes a clock face: a thin 藍 ring.
-          Circle()
-            .strokeBorder(
-              isSelected ? AnyShapeStyle(DayframeStyle.accent(in: colorScheme)) : AnyShapeStyle(.clear),
-              lineWidth: 1.5
-            )
+          Capsule()
+            .fill(DayframeStyle.accent(in: colorScheme))
+            .frame(width: 4, height: 4)
+            .offset(y: 14)
+            .opacity(isToday && !isSelected ? 1 : 0)
         }
         .contentShape(.rect)
     }

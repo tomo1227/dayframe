@@ -3,6 +3,7 @@ import SwiftUI
 
 struct DaySidebar: View {
   @Environment(\.calendar) private var calendar
+  @Environment(\.colorScheme) private var colorScheme
   let selectedDate: Date
   let records: [DayRecord]
   let selectDate: @MainActor @Sendable (Date) -> Void
@@ -11,17 +12,30 @@ struct DaySidebar: View {
   var body: some View {
     List {
       Section {
-        #if os(iOS)
-          DayCalendar(selectedDate: selectedDate, selectDate: selectDate)
-        #else
-          DatePicker(
-            "Date", selection: Binding(get: { selectedDate }, set: selectDate),
-            displayedComponents: .date
-          )
-          .datePickerStyle(.graphical)
-        #endif
-        Button("Today", systemImage: "calendar", action: today)
+        VStack(alignment: .leading, spacing: 4) {
+          #if os(iOS)
+            DayCalendar(selectedDate: selectedDate, selectDate: selectDate)
+          #else
+            DatePicker(
+              "Date", selection: Binding(get: { selectedDate }, set: selectDate),
+              displayedComponents: .date
+            )
+            .datePickerStyle(.graphical)
+          #endif
+          Button(action: today) {
+            Label("Today", systemImage: "calendar")
+              .labelStyle(.titleAndIcon)
+              .font(.subheadline.weight(.semibold))
+              .foregroundStyle(DayframeStyle.accent(in: colorScheme))
+              .padding(.horizontal, 12)
+              .padding(.vertical, 5)
+              .background(DayframeStyle.accent(in: colorScheme).opacity(0.12), in: Capsule())
+              .frame(minHeight: 44)
+              .contentShape(.rect)
+          }
+          .buttonStyle(.plain)
           .keyboardShortcut("t", modifiers: [.command, .shift])
+        }
       }
       Section("Your days") {
         ForEach(uniqueDays) { record in
@@ -34,7 +48,7 @@ struct DaySidebar: View {
               if calendar.isDate(record.displayDate(calendar: calendar), inSameDayAs: selectedDate)
               {
                 Image(systemName: "circle.fill").font(.system(size: 6))
-                  .foregroundStyle(.tint)
+                  .foregroundStyle(DayframeStyle.citrus(in: colorScheme))
                   .accessibilityHidden(true)
               }
             }

@@ -1,50 +1,70 @@
 import DayframeExport
 import SwiftUI
 
-/// Design tokens for the "一日を額縁に収める" system.
+/// Design tokens for the "まんまる手帳" system.
 ///
-/// The app is the writing desk: quiet, functional. The Story export is the
-/// framed keepsake. Structure comes from time itself — a vertical timetable
-/// rail — so the palette stays near-monochrome (ink on paper) with a single
-/// 藍 (indigo) accent.
+/// The timetable rail keeps the app's structure, but everything on it gets
+/// rounder, friendlier, and brighter than a study desk: 丸ゴ (round gothic)
+/// carries every string, 藍 (indigo) is joined by a warm mandarin for today,
+/// and fills are capsules rather than thin lines. The Story export stays in
+/// its own serif keepsake world.
 enum DayframeStyle {
   static let spacing: Double = 16
   static let margin: Double = 24
 
-  /// 藍 — indigo accent, replacing the previous green.
+  /// 藍 — a brighter indigo accent, but still the one "ink of choice".
   static func accent(in scheme: ColorScheme) -> Color {
     scheme == .dark
-      ? Color(red: 0.49, green: 0.61, blue: 0.79)  // #7E9BC9
-      : Color(red: 0.17, green: 0.30, blue: 0.49)  // #2B4C7E
+      ? Color(red: 0.56, green: 0.69, blue: 0.92)  // #8FB0EB
+      : Color(red: 0.22, green: 0.42, blue: 0.75)  // #386BBF
   }
 
-  /// 墨 — warm near-black ink for text; a soft warm gray for faded states.
+  /// 蜜柑 — warm mandarin reserved for the current day: today's date text,
+  /// the sidebar dot, and the header's sun. Everything else stays 藍.
+  static func citrus(in scheme: ColorScheme) -> Color {
+    scheme == .dark
+      ? Color(red: 1.00, green: 0.66, blue: 0.33)  // #FFA954
+      : Color(red: 0.95, green: 0.49, blue: 0.13)  // #F27D21
+  }
+
+  /// 墨 — a cool soft black, so 藍 and 蜜柑 read as vivid against it.
   static func ink(in scheme: ColorScheme) -> Color {
     scheme == .dark
-      ? Color(red: 0.91, green: 0.89, blue: 0.86)  // #E8E4DC
-      : Color(red: 0.13, green: 0.11, blue: 0.10)  // #201D1A
+      ? Color(red: 0.93, green: 0.93, blue: 0.96)  // #EDEDF5
+      : Color(red: 0.16, green: 0.18, blue: 0.25)  // #292E40
   }
 
-  /// 線 — washi-warm gray for rail strokes, ticks, and quiet dividers.
+  /// 線 — cool pencil gray for rail strokes, ticks, and quiet dividers.
   static func rail(in scheme: ColorScheme) -> Color {
     scheme == .dark
-      ? Color(red: 0.23, green: 0.25, blue: 0.29)  // #3A3F4A
-      : Color(red: 0.78, green: 0.76, blue: 0.72)  // #C7C2B8
+      ? Color(red: 0.28, green: 0.31, blue: 0.40)  // #474F66
+      : Color(red: 0.74, green: 0.78, blue: 0.84)  // #BDC7D6
   }
 
-  /// 胡粉 — gofun washi white. Reserved for the export art (StoryTemplate);
-  /// app backgrounds stay systemDefault so screenshots stay near-white.
+  /// 胡粉 — gofun washi white for the Story export preview frame
+  /// (StoryPreview); app backgrounds stay systemDefault so UI tests'
+  /// brightness assertions stay near-white/near-black.
   static func gofun(in scheme: ColorScheme) -> Color {
     scheme == .dark
       ? Color(red: 0.08, green: 0.09, blue: 0.11)  // #14161B
       : Color(red: 0.97, green: 0.96, blue: 0.94)  // #F7F5F1
   }
 
+  /// 丸ゴ — round gothic for the whole app; rounded terminals are the pop.
+  /// Falls back to Hiragino Sans (W6) on macOS, which lacks Hiragino Maru Gothic.
   static func japaneseBody(relativeTo style: Font.TextStyle = .body) -> Font {
-    .custom(StoryFont.sans.postScriptName, size: style == .callout ? 16 : 17, relativeTo: style)
+    .custom(Self.maruGoName, size: style == .callout ? 16 : 17, relativeTo: style)
   }
 
+  /// 丸ゴ for headings at display sizes — larger and bolder than body,
+  /// instead of switching to a serif face.
   static func japaneseHeading(size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
-    .custom(StoryFont.serif.postScriptName, size: size, relativeTo: style)
+    .custom(Self.maruGoName, size: size, relativeTo: style).weight(.bold)
   }
+
+  #if os(macOS)
+    private static let maruGoName = "HiraginoSans-W6"
+  #else
+    private static let maruGoName = "HiraMaruProN-W4"
+  #endif
 }

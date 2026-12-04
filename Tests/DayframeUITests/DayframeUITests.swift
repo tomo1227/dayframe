@@ -3,6 +3,13 @@ import XCTest
 
 @MainActor
 final class DayframeUITests: XCTestCase {
+  private static func planDateLabel(_ date: Date) -> String {
+    let locale = Locale(identifier: "en_US")
+    let weekday = date.formatted(.dateTime.weekday(.abbreviated).locale(locale))
+    let numericDate = date.formatted(Date.FormatStyle(date: .numeric).locale(locale))
+    return "\(numericDate)(\(weekday))"
+  }
+
   #if os(iOS)
     func testAppearanceMenuSwitchesBetweenLightAndDark() throws {
       let app = XCUIApplication()
@@ -203,8 +210,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(day.waitForExistence(timeout: 5))
       day.tap()
       XCTAssertTrue(newTask.waitForExistence(timeout: 5))
-      let dateLabel = targetDate.formatted(
-        .dateTime.month(.wide).day().year().locale(Locale(identifier: "en_US")))
+      let dateLabel = Self.planDateLabel(targetDate)
       XCTAssertTrue(app.staticTexts[dateLabel].exists)
     }
 
@@ -215,12 +221,14 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 10))
       let back = app.navigationBars.buttons.firstMatch
       back.tap()
-      XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
+      let todayButton = app.buttons["Today"]
+      XCTAssertTrue(todayButton.waitForExistence(timeout: 5))
+      XCTAssertLessThan(todayButton.frame.width, app.frame.width / 2)
+      XCTAssertLessThanOrEqual(todayButton.frame.height, 44)
       let today = Date.now
       let calendar = Calendar(identifier: .gregorian)
       let offset = calendar.component(.day, from: today) > 1 ? -1 : 1
       let otherDay = try XCTUnwrap(calendar.date(byAdding: .day, value: offset, to: today))
-      let locale = Locale(identifier: "en_US")
       let dayID = otherDay.formatted(
         Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
       let dayButton = app.buttons["calendar-day-\(dayID)"]
@@ -231,7 +239,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(dayButton.waitForExistence(timeout: 5))
       dayButton.tap()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 5))
-      let dateLabel = otherDay.formatted(.dateTime.month(.wide).day().year().locale(locale))
+      let dateLabel = Self.planDateLabel(otherDay)
       XCTAssertTrue(app.staticTexts[dateLabel].exists)
       back.tap()
       XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
@@ -244,10 +252,10 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 5))
       XCTAssertTrue(app.staticTexts[dateLabel].exists)
       back.tap()
-      app.buttons["Today"].tap()
+      todayButton.tap()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 5))
       back.tap()
-      app.buttons["Today"].tap()
+      todayButton.tap()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 5))
 
       app.buttons["new-task"].tap()
