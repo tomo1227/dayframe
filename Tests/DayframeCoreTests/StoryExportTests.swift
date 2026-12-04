@@ -43,9 +43,21 @@ struct StoryExportTests {
       """
     let plan = MarkdownParser.parse(markdown, date: .now)
     let page = StoryLayout.page(for: plan, options: StoryOptions())
-    let titles = page.columns.flatMap { $0 }.filter { !$0.isCode }.map(\.title)
+    let entries = page.columns.flatMap { $0 }
+    let titles = entries.filter { !$0.isCode }.map(\.title)
+    let reminders = entries.filter { !$0.isCode && $0.time == nil }
 
     #expect(titles == ["Morning", "Afternoon", "Reminder first", "Another reminder"])
+    #expect(reminders.first?.startsReminderGroup == true)
+    #expect(reminders.allSatisfy { $0.isReminder })
+    #expect(reminders.dropFirst().allSatisfy { !$0.startsReminderGroup })
+
+    var options = StoryOptions()
+    options.showCompleted = false
+    let completedPlan = MarkdownParser.parse("- [x] 09:00 Done\n- Reminder", date: .now)
+    let reminderOnly = StoryLayout.page(for: completedPlan, options: options)
+    let reminderOnlyEntries = reminderOnly.columns.flatMap { $0 }
+    #expect(reminderOnlyEntries.allSatisfy { !$0.isReminder && !$0.startsReminderGroup })
   }
 
   @Test func largerTextFitsWithoutLosingTasksOrCode() {
@@ -90,12 +102,15 @@ struct StoryExportTests {
       "## Work\n"
       + (0..<60).map { "- [ ] 09:00 Task \($0)\n  A thoughtful description" }.joined(
         separator: "\n")
+      + "\n- Reminder"
     let plan = MarkdownParser.parse(markdown, date: .now)
     var options = StoryOptions()
     options.includedSections = Set(plan.sections.map(\.id))
     let page = StoryLayout.page(for: plan, options: options)
     #expect(page.columns.count == 2)
     #expect(page.columns.flatMap { $0 }.map(\.title) == plan.tasks.map(\.title))
+    let reminder = try #require(page.columns.flatMap { $0 }.first { $0.isReminder })
+    #expect(reminder.startsReminderGroup)
     for column in page.columns {
       #expect(column.first?.section == "Work")
       #expect(column.compactMap(\.section) == ["Work"])
@@ -154,10 +169,11 @@ struct StoryExportTests {
   @MainActor
   @Test(arguments: StoryAspectRatio.allCases)
   func aspectRatiosProduceExactPNGDimensions(ratio: StoryAspectRatio) throws {
-    let plan = MarkdownParser.parse("- Task", date: .now)
+    let plan = MarkdownParser.parse("- 09:00 Task\n- Reminder", date: .now)
     var options = StoryOptions()
     options.aspectRatio = ratio
     let page = StoryLayout.page(for: plan, options: options)
+    #expect(page.columns.count == 1)
     let data = try StoryRenderer.png(
       plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
     let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))
@@ -283,7 +299,7 @@ struct StoryExportTests {
 
   @MainActor @Test func templatesProduceFullResolutionPNG() throws {
     let plan = MarkdownParser.parse(
-      "# 2026-11-26\n## Morning\n- [x] 07:00 Morning routine\n  Start your day\n## Work\n- [ ] 09:00 Review pull requests\n- [ ] 10:00 Team meeting\n## Evening\n- [ ] 18:00 Bouldering",
+      "# 2026-11-26\n## Morning\n- [x] 07:00 Morning routine\n  Start your day\n## Work\n- [ ] 09:00 Review pull requests\n- [ ] 10:00 Team meeting\n## Evening\n- [ ] 18:00 Bouldering\n- Reminder",
       date: .now)
     for template in StoryTemplate.allCases {
       var options = StoryOptions()
@@ -292,6 +308,7 @@ struct StoryExportTests {
       options.textScale = StoryOptions.textScaleRange.upperBound
       options.includedSections = Set(plan.sections.map(\.id))
       let page = StoryLayout.page(for: plan, options: options)
+      #expect(page.columns.flatMap { $0 }.contains { $0.startsReminderGroup })
       let data = try StoryRenderer.png(
         plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
       let source = try #require(CGImageSourceCreateWithData(data as CFData, nil))

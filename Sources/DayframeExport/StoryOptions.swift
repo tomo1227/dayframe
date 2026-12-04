@@ -25,6 +25,8 @@ public struct StoryOptions: Equatable {
   var dividerHeight: Double { template == .editorial ? 2 : 0.5 }
   static let dateBottomSpacing = 6.0
   static let dividerBottomSpacing = 12.0
+  var reminderGroupHeadingHeight: Double { bodySize(24) }
+  var reminderGroupHeadingBottomSpacing: Double { bodySize(8) }
   static let progressTopSpacing = 8.0
   var progressHeight: Double { (bodySize(11) * 1.45).rounded(.up) }
 

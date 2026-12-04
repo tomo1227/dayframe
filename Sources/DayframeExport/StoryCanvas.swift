@@ -47,7 +47,9 @@ public struct StoryCanvas: View {
                   .accessibilityLabel(Text(verbatim: section))
                   .accessibilityAddTraits(.isHeader)
               }
-              StoryRow(entry: entry, options: options, columnWidth: width / page.bodyScale)
+              StoryRow(
+                entry: entry, options: options, columnWidth: width / page.bodyScale,
+                columnCount: page.columns.count)
             }
           }
           .fixedSize()
@@ -74,6 +76,7 @@ public struct StoryCanvas: View {
     .frame(width: aspectRatio.canvasSize.width, height: aspectRatio.canvasSize.height)
     .foregroundStyle(options.foreground)
     .background(options.background)
+    .environment(\.locale, locale)
     .environment(\.colorScheme, options.template == .dark ? .dark : .light)
     .environment(\.dynamicTypeSize, .medium)
   }

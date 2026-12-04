@@ -105,7 +105,8 @@ public enum StoryLayout {
 
     func append(
       id: String, title: String, description: String = "", section: PlanSection? = nil,
-      time: String? = nil, completed: Bool = false, isCode: Bool = false
+      time: String? = nil, completed: Bool = false, isCode: Bool = false,
+      isReminder: Bool = false, startsReminderGroup: Bool = false
     ) {
       let font: StoryFont = isCode ? .mono : options.font
       let titleLines = wrap(
@@ -117,13 +118,18 @@ public enum StoryLayout {
         + Double(descriptionLines.count) * descriptionHeight
         + (descriptionLines.isEmpty ? 0 : 3)
       let markerHeight = isCode ? 0 : options.bodySize(26) + 6
+      let groupHeadingHeight =
+        startsReminderGroup
+        ? options.reminderGroupHeadingHeight + options.reminderGroupHeadingBottomSpacing
+        : 0
       entries.append(
         (
           StoryEntry(
             id: id, title: titleLines.joined(separator: "\n"),
             description: descriptionLines.joined(separator: "\n"), section: nil,
-            time: time, isCompleted: completed, isCode: isCode,
-            height: max(textHeight, markerHeight) + 8), section
+            time: time, isReminder: isReminder, startsReminderGroup: startsReminderGroup,
+            isCompleted: completed, isCode: isCode,
+            height: max(textHeight, markerHeight) + 8 + groupHeadingHeight), section
         ))
     }
 
@@ -135,19 +141,30 @@ public enum StoryLayout {
       }
     }
 
+    func isVisible(_ task: PlanTask) -> Bool {
+      (options.showCompleted || !task.isCompleted)
+        && (task.sectionId.map(options.includedSections.contains) ?? options.showUnsectioned)
+    }
+
     let orderedTasks =
       plan.tasks.filter { $0.scheduledTime != nil }
       + plan.tasks.filter { $0.scheduledTime == nil }
+    let hasVisibleScheduledTasks = orderedTasks.contains {
+      $0.scheduledTime != nil && isVisible($0)
+    }
+    var startedReminderGroup = false
     for task in orderedTasks {
       appendExcerpts(before: task.sourceLine)
-      guard options.showCompleted || !task.isCompleted,
-        task.sectionId.map(options.includedSections.contains) ?? options.showUnsectioned
-      else { continue }
+      guard isVisible(task) else { continue }
+      let isReminder = task.scheduledTime == nil && hasVisibleScheduledTasks
+      let startsReminderGroup = isReminder && !startedReminderGroup
       append(
         id: task.id.uuidString, title: task.title,
         description: TaskAttachment.strippingImages(task.description),
         section: task.sectionId.flatMap { sections[$0] }, time: task.scheduledTime,
-        completed: task.isCompleted)
+        completed: task.isCompleted, isReminder: isReminder,
+        startsReminderGroup: startsReminderGroup)
+      if task.scheduledTime == nil { startedReminderGroup = true }
     }
     appendExcerpts(before: .max)
     return entries
