@@ -2,6 +2,7 @@ import Foundation
 
 public enum MarkdownEditing {
   public static let taskNotePrefix = "@note "
+  public static let taskLinkPrefix = "@link "
 
   public static func checklist(_ text: String, following prefix: String) -> String {
     var fenced = prefix.split(whereSeparator: \.isNewline).reduce(false) { open, line in
@@ -16,7 +17,7 @@ public enum MarkdownEditing {
       }
       if fenced { return line }
       switch kind {
-      case .heading, .section, .description: return line
+      case .heading, .section, .link, .description: return line
       default: break
       }
       let indent = line.prefix(while: \.isWhitespace)
@@ -42,25 +43,27 @@ public enum MarkdownEditing {
 
   public static func replacingTask(
     _ task: PlanTask, title: String, time: String,
-    description: String, in markdown: String
+    description: String, links: [String]? = nil, in markdown: String
   ) -> String {
     var lines = markdown.components(separatedBy: "\n")
     guard
       let replacement = taskReplacement(
-        task, title: title, time: time, description: description, lines: lines)
+        task, title: title, time: time, description: description, links: links ?? task.links,
+        lines: lines)
     else { return markdown }
     lines.replaceSubrange(replacement.range, with: replacement.block)
     return lines.joined(separator: "\n")
   }
 
   public static func replacingTask(
-    _ task: PlanTask, title: String, time: String, description: String,
+    _ task: PlanTask, title: String, time: String, description: String, links: [String]? = nil,
     section: PlanSection?, plan: DailyPlan, in markdown: String
   ) -> String {
     let lines = markdown.components(separatedBy: "\n")
     guard
       let replacement = taskReplacement(
-        task, title: title, time: time, description: description, lines: lines)
+        task, title: title, time: time, description: description, links: links ?? task.links,
+        lines: lines)
     else { return markdown }
     guard task.sectionId != section?.id else {
       var lines = lines
@@ -181,7 +184,8 @@ public enum MarkdownEditing {
   }
 
   private static func taskReplacement(
-    _ task: PlanTask, title: String, time: String, description: String, lines: [String]
+    _ task: PlanTask, title: String, time: String, description: String, links: [String],
+    lines: [String]
   ) -> (range: Range<Int>, block: [String])? {
     guard let range = block(for: task, lines: lines) else { return nil }
     var replacement = [taskLine(title: title, time: time, completed: task.isCompleted)]
@@ -190,6 +194,7 @@ public enum MarkdownEditing {
       let prefix = usesTaskNotes ? taskNotePrefix : "  "
       replacement += description.components(separatedBy: "\n").map { prefix + $0 }
     }
+    replacement += links.filter { !$0.isEmpty }.map { taskLinkPrefix + $0 }
     return (range, replacement)
   }
 
@@ -211,7 +216,12 @@ public enum MarkdownEditing {
     guard lines.indices.contains(task.sourceLine) else { return nil }
     var end = task.sourceLine + 1
     while lines.indices.contains(end) {
-      guard case .description = MarkdownLine.read(lines[end]) else { break }
+      switch MarkdownLine.read(lines[end]) {
+      case .description, .link:
+        break
+      default:
+        return task.sourceLine..<end
+      }
       end += 1
     }
     return task.sourceLine..<end

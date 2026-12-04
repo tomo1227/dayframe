@@ -8,6 +8,9 @@ struct TaskDetailView: View {
   @State private var imageNames: [String]
   @State private var imageSelection: PhotosPickerItem?
   @State private var imageLoadFailed = false
+  @State private var showsLinkValidation = false
+  @State private var linkToRemove: Int?
+  @State private var showingLinkRemoval = false
   let session: EditorSession
 
   init(task: PlanTask, session: EditorSession) {
@@ -39,6 +42,38 @@ struct TaskDetailView: View {
           TextField("Notes", text: $draft.description, axis: .vertical)
             .font(DayframeStyle.japaneseBody()).lineLimit(3...8)
             .accessibilityIdentifier("task-detail-notes")
+        }
+        Section("Links") {
+          ForEach(draft.links.indices, id: \.self) { index in
+            VStack(alignment: .leading, spacing: 4) {
+              HStack(spacing: DayframeStyle.spacing / 2) {
+                TextField("Link URL", text: $draft.links[index])
+                  .font(DayframeStyle.japaneseBody(relativeTo: .callout))
+                  .accessibilityIdentifier("task-detail-link-\(index)")
+                  .autocorrectionDisabled()
+                  #if os(iOS)
+                    .textInputAutocapitalization(.never)
+                    .keyboardType(.URL)
+                  #endif
+                  .onSubmit { showsLinkValidation = true }
+                Button("Remove link", systemImage: "minus.circle", role: .destructive) {
+                  linkToRemove = index
+                  showingLinkRemoval = true
+                }
+                .buttonStyle(.borderless)
+                .labelStyle(.iconOnly)
+                .foregroundStyle(.red)
+              }
+              if TaskLink.normalizedURL(draft.links[index]) == nil,
+                showsLinkValidation || !draft.links[index].isEmpty
+              {
+                Text("Enter a valid web address.")
+                  .font(DayframeStyle.japaneseBody(relativeTo: .callout))
+                  .foregroundStyle(.red)
+                  .accessibilityIdentifier("task-link-error-\(index)")
+              }
+            }
+          }
           Button("Add link", systemImage: "link", action: addLink)
         }
         Section("Attachments") {
@@ -76,7 +111,9 @@ struct TaskDetailView: View {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) }
         ToolbarItem(placement: .confirmationAction) {
           Button("Save", action: save)
-            .disabled(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .disabled(
+              draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                || normalizedLinks() == nil)
         }
       }
     }
@@ -84,10 +121,23 @@ struct TaskDetailView: View {
     .task(id: imageSelection) { await loadImage() }
     .alert("Unable to add image", isPresented: $imageLoadFailed) {
     }
+    .alert("Remove this link?", isPresented: $showingLinkRemoval, presenting: linkToRemove) {
+      index in
+      Button("Remove link", role: .destructive) {
+        draft.links.remove(at: index)
+        linkToRemove = nil
+      }
+      Button("Cancel", role: .cancel) { linkToRemove = nil }
+    }
   }
 
   private func addLink() {
-    draft.description += draft.description.isEmpty ? "https://" : "\nhttps://"
+    guard normalizedLinks() != nil else {
+      showsLinkValidation = true
+      return
+    }
+    showsLinkValidation = false
+    draft.links.append("")
   }
 
   private func loadImage() async {
@@ -113,6 +163,10 @@ struct TaskDetailView: View {
 
   private func cancel() { dismiss() }
   private func save() {
+    guard let links = normalizedLinks() else {
+      showsLinkValidation = true
+      return
+    }
     session.reparse()
     guard let original = draft.task else { return }
     guard let task = session.plan.tasks.first(where: { $0.id == original.id }) else {
@@ -131,9 +185,18 @@ struct TaskDetailView: View {
     session.setMarkdown(
       MarkdownEditing.replacingTask(
         task, title: draft.title, time: draft.time,
-        description: (noteLines + imageLines).joined(separator: "\n"),
+        description: (noteLines + imageLines).joined(separator: "\n"), links: links,
         section: section, plan: session.plan, in: session.markdown))
     session.save()
     dismiss()
+  }
+
+  private func normalizedLinks() -> [String]? {
+    var links: [String] = []
+    for value in draft.links {
+      guard let url = TaskLink.normalizedURL(value) else { return nil }
+      links.append(url.absoluteString)
+    }
+    return links
   }
 }

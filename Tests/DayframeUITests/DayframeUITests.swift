@@ -84,10 +84,14 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(app.buttons["Add image"].exists)
 
       app.buttons["Add link"].tap()
-      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
-      notes.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
-      notes.typeText("example.com")
-      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://example.com")
+      let linkField = app.textFields.matching(
+        NSPredicate(format: "identifier BEGINSWITH %@", "task-detail-link-")
+      ).firstMatch
+      XCTAssertTrue(linkField.waitForExistence(timeout: 5))
+      XCTAssertEqual(notes.value as? String, "Bring a charger")
+      linkField.tap()
+      linkField.typeText("example.com")
+      XCTAssertEqual(notes.value as? String, "Bring a charger")
       XCTAssertTrue(app.staticTexts["photo.png"].exists)
 
       app.buttons["Save"].tap()
@@ -97,12 +101,86 @@ final class DayframeUITests: XCTestCase {
           .firstMatch.waitForExistence(timeout: 5))
       task.tap()
       XCTAssertTrue(notes.waitForExistence(timeout: 5))
-      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://example.com")
+      XCTAssertEqual(notes.value as? String, "Bring a charger")
       XCTAssertTrue(app.staticTexts["photo.png"].exists)
 
       app.buttons["Remove image"].tap()
       XCTAssertFalse(app.staticTexts["photo.png"].exists)
-      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://example.com")
+      XCTAssertEqual(notes.value as? String, "Bring a charger")
+      XCTAssertTrue(
+        app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.com"))
+          .firstMatch.exists)
+
+      app.buttons["Add link"].tap()
+      let secondLink = app.textFields["task-detail-link-1"]
+      XCTAssertTrue(secondLink.waitForExistence(timeout: 5))
+      secondLink.tap()
+      secondLink.typeText("https://example.org")
+      app.buttons["Remove link"].firstMatch.tap()
+      let removal = app.alerts["Remove this link?"]
+      XCTAssertTrue(removal.waitForExistence(timeout: 5))
+      removal.buttons["Cancel"].tap()
+      XCTAssertEqual(linkField.value as? String, "https://example.com")
+      XCTAssertEqual(secondLink.value as? String, "https://example.org")
+      app.buttons["Remove link"].firstMatch.tap()
+      XCTAssertTrue(removal.waitForExistence(timeout: 5))
+      removal.buttons["Remove link"].tap()
+      XCTAssertEqual(linkField.value as? String, "https://example.org")
+      app.buttons["Save"].tap()
+      XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
+      XCTAssertTrue(
+        app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.org"))
+          .firstMatch.waitForExistence(timeout: 5))
+      XCTAssertFalse(
+        app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.com"))
+          .firstMatch.exists)
+
+      task.tap()
+      XCTAssertTrue(notes.waitForExistence(timeout: 5))
+      XCTAssertEqual(notes.value as? String, "Bring a charger")
+      app.buttons["Remove link"].tap()
+      XCTAssertTrue(removal.waitForExistence(timeout: 5))
+      removal.buttons["Remove link"].tap()
+      app.buttons["Save"].tap()
+      XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
+      XCTAssertFalse(
+        app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.org"))
+          .firstMatch.exists)
+    }
+
+    func testTaskDetailRejectsInvalidLinksBeforeAddingOrSaving() {
+      let app = XCUIApplication()
+      app.launchArguments = [
+        "--ui-testing", "--task-with-attachment",
+        "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      ]
+      app.launch()
+      let task = app.buttons["Open task details, Pack lunch"]
+      XCTAssertTrue(task.waitForExistence(timeout: 10))
+      task.tap()
+      app.buttons["Add link"].tap()
+
+      let link = app.textFields["task-detail-link-0"]
+      XCTAssertTrue(link.waitForExistence(timeout: 5))
+      XCTAssertFalse(app.buttons["Save"].isEnabled)
+      link.tap()
+      link.typeText("not a link")
+      let error = app.staticTexts["task-link-error-0"]
+      XCTAssertTrue(error.waitForExistence(timeout: 5))
+      XCTAssertFalse(app.buttons["Save"].isEnabled)
+      app.buttons["Add link"].tap()
+      XCTAssertFalse(app.textFields["task-detail-link-1"].exists)
+
+      link.tap()
+      link.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "not a link".count))
+      link.typeText("example.com")
+      XCTAssertTrue(error.waitForNonExistence(timeout: 5))
+      XCTAssertTrue(app.buttons["Save"].isEnabled)
+      app.buttons["Save"].tap()
+      XCTAssertTrue(link.waitForNonExistence(timeout: 5))
+      XCTAssertTrue(
+        app.links.matching(NSPredicate(format: "label CONTAINS %@", "https://example.com"))
+          .firstMatch.waitForExistence(timeout: 5))
     }
 
     func testTaskDetailCanChangeSection() {

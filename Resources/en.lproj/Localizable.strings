@@ -106,4 +106,9 @@
 "Unable to add image" = "Unable to add image";
 "Remove image" = "Remove image";
 "Add link" = "Add link";
+"Links" = "Links";
+"Link URL" = "Link URL";
+"Remove link" = "Remove link";
+"Remove this link?" = "Remove this link?";
+"Enter a valid web address." = "Enter a valid web address.";
 "This plan was edited in another window. Your draft was saved in Dayframe/Recovered." = "This plan was edited in another window. Your draft was saved in Dayframe/Recovered.";

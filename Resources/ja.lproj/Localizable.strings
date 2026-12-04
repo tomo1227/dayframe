@@ -106,4 +106,9 @@
 "Unable to add image" = "画像を追加できませんでした";
 "Remove image" = "画像を削除";
 "Add link" = "リンクを追加";
+"Links" = "リンク";
+"Link URL" = "リンクURL";
+"Remove link" = "リンクを削除";
+"Remove this link?" = "このリンクを削除しますか？";
+"Enter a valid web address." = "有効なWebアドレスを入力してください。";
 "This plan was edited in another window. Your draft was saved in Dayframe/Recovered." = "別のウィンドウでこのプランが編集されました。下書きはDayframe/Recoveredに保存しました。";

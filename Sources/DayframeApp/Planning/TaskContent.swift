@@ -29,6 +29,17 @@ struct TaskContent: View {
       if !task.description.isEmpty {
         TaskNoteView(description: task.description, recordId: recordId)
       }
+      ForEach(task.links.indices, id: \.self) { index in
+        let link = task.links[index]
+        if let url = TaskLink.normalizedURL(link) {
+          Link(destination: url) {
+            Label(link, systemImage: "link")
+              .font(DayframeStyle.japaneseBody(relativeTo: .callout))
+              .multilineTextAlignment(.leading)
+          }
+          .tint(DayframeStyle.ink(in: colorScheme))
+        }
+      }
     }
   }
 

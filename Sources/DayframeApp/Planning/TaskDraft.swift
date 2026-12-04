@@ -7,6 +7,7 @@ struct TaskDraft: Identifiable {
   var title: String = ""
   var time: String = ""
   var description: String = ""
+  var links: [String] = []
   var sectionId: UUID?
 
   private static let defaultTime = "09:00"
@@ -44,6 +45,7 @@ struct TaskDraft: Identifiable {
     title = task?.title ?? ""
     time = task?.scheduledTime ?? ""
     description = task?.description ?? ""
+    links = task?.links ?? []
     sectionId = task?.sectionId
   }
 }

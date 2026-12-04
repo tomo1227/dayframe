@@ -4,6 +4,7 @@ enum MarkdownLine {
   case heading(String)
   case section(String)
   case task(String, String?, Bool)
+  case link(String)
   case description(String)
   case fence
   case ignored
@@ -16,9 +17,17 @@ enum MarkdownLine {
     if line.hasPrefix("- ") || line.hasPrefix("* ") || line.hasPrefix("+ ") {
       return readTask(String(line.dropFirst(2)))
     }
+    if let link = taskLink(in: raw) { return .link(link) }
     if let note = taskNote(in: raw) { return .description(note) }
     if !line.isEmpty, raw.hasPrefix("  ") { return .description(line) }
     return .ignored
+  }
+
+  static func taskLink(in raw: String) -> String? {
+    guard raw.hasPrefix(MarkdownEditing.taskLinkPrefix) else { return nil }
+    let link = raw.dropFirst(MarkdownEditing.taskLinkPrefix.count)
+      .trimmingCharacters(in: .whitespaces)
+    return link.isEmpty ? nil : link
   }
 
   static func taskNote(in raw: String) -> String? {

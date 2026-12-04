@@ -152,6 +152,72 @@ struct MarkdownEditingTests {
     #expect(unsectioned.hasPrefix("- [x] 09:00 Pack lunch\n@note Bring two chargers"))
   }
 
+  @Test func linksRemainSeparateFromDescriptionsWhenTaskIsEditedAndMoved() throws {
+    let source = """
+      ## Morning
+      - Pack lunch
+      @note Bring a charger
+      @link https://example.com
+      ## Evening
+      - Dinner
+      """
+    let plan = MarkdownParser.parse(source, date: .now)
+    let task = try #require(plan.tasks.first { $0.title == "Pack lunch" })
+    let evening = try #require(plan.sections.first { $0.title == "Evening" })
+    #expect(task.description == "Bring a charger")
+    #expect(task.links == ["https://example.com"])
+
+    let edited = MarkdownEditing.replacingTask(
+      task, title: task.title, time: "", description: task.description,
+      links: ["https://example.org"], section: evening, plan: plan, in: source)
+    let editedPlan = MarkdownParser.parse(edited, date: .now, previous: plan)
+    let movedTask = try #require(editedPlan.tasks.first { $0.id == task.id })
+    #expect(movedTask.sectionId == evening.id)
+    #expect(movedTask.description == "Bring a charger")
+    #expect(movedTask.links == ["https://example.org"])
+    #expect(edited.contains("@note Bring a charger\n@link https://example.org"))
+  }
+
+  @Test func replacingTaskPreservesLinksUnlessExplicitlyRemoved() throws {
+    let source = "- First\n@link https://example.com\n- Second"
+    let plan = MarkdownParser.parse(source, date: .now)
+    let task = plan.tasks[0]
+    let edited = MarkdownEditing.replacingTask(
+      task, title: "Updated", time: "", description: "Notes", in: source)
+    let editedPlan = MarkdownParser.parse(edited, date: .now)
+    #expect(editedPlan.tasks[0].links == task.links)
+
+    let moved = MarkdownEditing.replacingTask(
+      task, title: "Updated", time: "", description: "Notes",
+      section: nil, plan: plan, in: source)
+    #expect(MarkdownParser.parse(moved, date: .now).tasks[0].links == task.links)
+
+    let removed = MarkdownEditing.replacingTask(
+      task, title: task.title, time: "", description: "", links: [], in: source)
+    #expect(MarkdownParser.parse(removed, date: .now).tasks[0].links.isEmpty)
+    #expect(!removed.contains("@link"))
+  }
+
+  @Test func decodingTasksWithoutLinksDefaultsToAnEmptyList() throws {
+    let data = Data(
+      """
+      {
+        "id": "00000000-0000-0000-0000-000000000001",
+        "dayId": "00000000-0000-0000-0000-000000000002",
+        "sectionId": null,
+        "title": "Task",
+        "description": "Notes",
+        "scheduledTime": null,
+        "isCompleted": false,
+        "sortOrder": 0,
+        "sourceLine": 0
+      }
+      """.utf8)
+    let task = try JSONDecoder().decode(PlanTask.self, from: data)
+    #expect(task.links.isEmpty)
+    #expect(task.description == "Notes")
+  }
+
   @Test func taskNotesFollowTheirTaskWhenEditedMovedOrDeleted() {
     let source = "@note Standalone\n- First\n@note Bring a charger\n- Second\n@note Check in"
     let plan = MarkdownParser.parse(source, date: .now)

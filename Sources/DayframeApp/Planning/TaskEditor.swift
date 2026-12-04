@@ -61,7 +61,7 @@ struct TaskEditor: View {
       session.setMarkdown(
         MarkdownEditing.replacingTask(
           task, title: draft.title, time: draft.time,
-          description: draft.description, in: session.markdown))
+          description: draft.description, links: draft.links, in: session.markdown))
     } else {
       let section = session.plan.sections.first { $0.id == draft.sectionId }
       guard draft.sectionId == nil || section != nil else {

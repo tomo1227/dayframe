@@ -37,6 +37,8 @@ public enum MarkdownParser {
             description: "", scheduledTime: time, isCompleted: completed,
             sortOrder: plan.tasks.count, sourceLine: lineNumber))
         descriptionTaskId = plan.tasks.last?.id
+      case .link(let link):
+        appendLink(link, taskId: descriptionTaskId, to: &plan)
       case .description(let text):
         appendDescription(text, taskId: descriptionTaskId, to: &plan)
       default: descriptionTaskId = nil
@@ -51,6 +53,11 @@ public enum MarkdownParser {
     let index = plan.tasks.count - 1
     if !plan.tasks[index].description.isEmpty { plan.tasks[index].description += "\n" }
     plan.tasks[index].description += text
+  }
+
+  private static func appendLink(_ link: String, taskId: UUID?, to plan: inout DailyPlan) {
+    guard let taskId, let index = plan.tasks.firstIndex(where: { $0.id == taskId }) else { return }
+    plan.tasks[index].links.append(link)
   }
 
   public static func codeExcerpts(in markdown: String) -> [(sourceLine: Int, text: String)] {
@@ -77,7 +84,7 @@ public enum MarkdownParser {
         followsTask = true
       case .section:
         followsTask = false
-      case .description where followsTask:
+      case .description where followsTask, .link where followsTask:
         break
       default:
         followsTask = false
