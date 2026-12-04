@@ -85,18 +85,60 @@ final class DayframeUITests: XCTestCase {
 
       app.buttons["Add link"].tap()
       XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
+      notes.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9)).tap()
+      notes.typeText("example.com")
+      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://example.com")
       XCTAssertTrue(app.staticTexts["photo.png"].exists)
 
       app.buttons["Save"].tap()
       XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
+      XCTAssertTrue(
+        app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.com"))
+          .firstMatch.waitForExistence(timeout: 5))
       task.tap()
       XCTAssertTrue(notes.waitForExistence(timeout: 5))
-      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
+      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://example.com")
       XCTAssertTrue(app.staticTexts["photo.png"].exists)
 
       app.buttons["Remove image"].tap()
       XCTAssertFalse(app.staticTexts["photo.png"].exists)
-      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
+      XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://example.com")
+    }
+
+    func testTaskDetailCanChangeSection() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launch()
+
+      let task = app.buttons.matching(
+        NSPredicate(
+          format: "label == %@ AND identifier != %@",
+          "Open task details, Morning routine", "task-completion-Morning routine")
+      ).firstMatch
+      XCTAssertTrue(task.waitForExistence(timeout: 10))
+      task.tap()
+
+      let sectionPicker = app.buttons["task-section"]
+      for _ in 0..<4 where !sectionPicker.isHittable { app.swipeUp() }
+      XCTAssertTrue(sectionPicker.waitForExistence(timeout: 5))
+      XCTAssertTrue(sectionPicker.isEnabled)
+      sectionPicker.tap()
+      let workOption = app.buttons["Work"]
+      XCTAssertTrue(workOption.waitForExistence(timeout: 5))
+      workOption.tap()
+      XCTAssertTrue(sectionPicker.label.contains("Work"))
+
+      app.buttons["Save"].tap()
+      XCTAssertTrue(sectionPicker.waitForNonExistence(timeout: 5))
+
+      let updatedTask = app.buttons["Open task details, Morning routine"]
+      for _ in 0..<4 where !updatedTask.isHittable { app.swipeUp() }
+      XCTAssertTrue(updatedTask.waitForExistence(timeout: 5))
+      updatedTask.tap()
+      let updatedSectionPicker = app.buttons["task-section"]
+      for _ in 0..<4 where !updatedSectionPicker.isHittable { app.swipeUp() }
+      XCTAssertTrue(updatedSectionPicker.waitForExistence(timeout: 5))
+      XCTAssertTrue(updatedSectionPicker.label.contains("Work"))
     }
 
     func testPlanActionsOmitRemovedItems() {
@@ -476,15 +518,17 @@ final class DayframeUITests: XCTestCase {
     activate(app.buttons["Save"])
     let completion = app.buttons["task-completion-Read a book"]
     XCTAssertTrue(completion.waitForExistence(timeout: 5))
-    activate(completion)
-    #if os(iOS)
-      if app.segmentedControls.buttons["Markdown"].exists {
-        app.segmentedControls.buttons["Markdown"].tap()
-      }
+    XCTAssertGreaterThanOrEqual(completion.frame.width, 52)
+    XCTAssertGreaterThanOrEqual(completion.frame.height, 52)
+    let completionCorner = completion.coordinate(
+      withNormalizedOffset: CGVector(dx: 0.9, dy: 0.9))
+    #if os(macOS)
+      completionCorner.click()
+    #else
+      completionCorner.tap()
     #endif
-    let editor = app.textViews["markdown-editor"]
-    XCTAssertTrue(editor.waitForExistence(timeout: 5))
-    XCTAssertTrue((editor.value as? String)?.contains("- [x] Read a book") == true)
+    XCTAssertFalse(
+      app.descendants(matching: .any).matching(identifier: "task-title").firstMatch.exists)
     activate(app.buttons["export-image"])
     let saveImage = app.buttons["save-story-image"]
     XCTAssertTrue(saveImage.waitForExistence(timeout: 5))

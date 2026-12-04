@@ -40,7 +40,10 @@ struct TaskRow: View {
               TaskCompletionButton(task: task, session: session)
             }
           }
-          TaskContent(task: task, sectionTitle: sectionTitle, recordId: session.record.id)
+          TaskContent(
+            task: task, sectionTitle: sectionTitle, recordId: session.record.id,
+            isSelecting: session.isSelecting, isSelected: isSelected,
+            activate: activateTask)
         }
         .padding(.vertical, 12)
       } else {
@@ -56,8 +59,13 @@ struct TaskRow: View {
             TaskCompletionButton(task: task, session: session)
               .padding(.leading, Self.railLaneWidth)
           }
-          TaskContent(task: task, sectionTitle: sectionTitle, recordId: session.record.id)
-            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+          TaskContent(
+            task: task, sectionTitle: sectionTitle, recordId: session.record.id,
+            isSelecting: session.isSelecting, isSelected: isSelected,
+            activate: activateTask
+          )
+          .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
+          .contentShape(Rectangle())
         }
         .overlay(alignment: .topLeading) {
           if !session.isSelecting {
@@ -66,41 +74,13 @@ struct TaskRow: View {
         }
       }
     }
-    .contextMenu {
-      if !session.isSelecting {
-        Button("Edit task", systemImage: "pencil", action: editTask)
-        Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
-      }
-    }
-    .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      if !session.isSelecting {
-        Button("Edit task", systemImage: "pencil", action: editTask)
-      }
-    }
     .swipeActions {
       if !session.isSelecting {
         Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
+          .labelStyle(.iconOnly)
       }
     }
     .contentShape(Rectangle())
-    .onTapGesture {
-      if session.isSelecting {
-        session.toggleSelection(task)
-      } else {
-        openDetail(task)
-      }
-    }
-    .accessibilityAddTraits(session.isSelecting ? [.isButton] : [])
-    .accessibilityAction {
-      if !session.isSelecting { openDetail(task) }
-    }
-    .accessibilityLabel(
-      session.isSelecting
-        ? Text(
-          "\(isSelected ? String(localized: "Deselect task") : String(localized: "Select task")), \(task.title)"
-        )
-        : Text("\(String(localized: "Open task details")), \(task.title)")
-    )
   }
 
   /// Replaces the time and completion controls while selection mode is on.
@@ -130,6 +110,13 @@ struct TaskRow: View {
 
   private func editTask() { edit(task) }
   private func delete() { session.delete([task]) }
+  private func activateTask() {
+    if session.isSelecting {
+      session.toggleSelection(task)
+    } else {
+      openDetail(task)
+    }
+  }
 }
 
 private struct RailOverlay: View {

@@ -45,15 +45,32 @@ public enum MarkdownEditing {
     description: String, in markdown: String
   ) -> String {
     var lines = markdown.components(separatedBy: "\n")
-    guard let range = block(for: task, lines: lines) else { return markdown }
-    var replacement = [taskLine(title: title, time: time, completed: task.isCompleted)]
-    if !description.isEmpty {
-      let usesTaskNotes = lines[range].dropFirst().contains { MarkdownLine.taskNote(in: $0) != nil }
-      let prefix = usesTaskNotes ? taskNotePrefix : "  "
-      replacement += description.components(separatedBy: "\n").map { prefix + $0 }
-    }
-    lines.replaceSubrange(range, with: replacement)
+    guard
+      let replacement = taskReplacement(
+        task, title: title, time: time, description: description, lines: lines)
+    else { return markdown }
+    lines.replaceSubrange(replacement.range, with: replacement.block)
     return lines.joined(separator: "\n")
+  }
+
+  public static func replacingTask(
+    _ task: PlanTask, title: String, time: String, description: String,
+    section: PlanSection?, plan: DailyPlan, in markdown: String
+  ) -> String {
+    let lines = markdown.components(separatedBy: "\n")
+    guard
+      let replacement = taskReplacement(
+        task, title: title, time: time, description: description, lines: lines)
+    else { return markdown }
+    guard task.sectionId != section?.id else {
+      var lines = lines
+      lines.replaceSubrange(replacement.range, with: replacement.block)
+      return lines.joined(separator: "\n")
+    }
+
+    let nextSection = plan.sections.first { $0.sourceLine > (section?.sourceLine ?? -1) }
+    let insertion = nextSection?.sourceLine ?? lines.count
+    return inserting(replacement.block, at: insertion, removing: replacement.range, in: markdown)
   }
 
   public static func deletingTask(_ task: PlanTask, in markdown: String) -> String {
@@ -161,6 +178,19 @@ public enum MarkdownEditing {
     let index = insertion > removing.lowerBound ? insertion - removing.count : insertion
     lines.insert(contentsOf: blockLines, at: index)
     return lines.joined(separator: "\n")
+  }
+
+  private static func taskReplacement(
+    _ task: PlanTask, title: String, time: String, description: String, lines: [String]
+  ) -> (range: Range<Int>, block: [String])? {
+    guard let range = block(for: task, lines: lines) else { return nil }
+    var replacement = [taskLine(title: title, time: time, completed: task.isCompleted)]
+    if !description.isEmpty {
+      let usesTaskNotes = lines[range].dropFirst().contains { MarkdownLine.taskNote(in: $0) != nil }
+      let prefix = usesTaskNotes ? taskNotePrefix : "  "
+      replacement += description.components(separatedBy: "\n").map { prefix + $0 }
+    }
+    return (range, replacement)
   }
 
   public static func renamingSection(_ section: PlanSection, title: String, in markdown: String)

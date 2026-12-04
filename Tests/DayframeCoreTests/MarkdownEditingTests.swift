@@ -119,6 +119,39 @@ struct MarkdownEditingTests {
     #expect(!MarkdownEditing.validTime("9:00"))
   }
 
+  @Test func replacingTaskMovesBetweenSectionsAndToUnsectioned() throws {
+    let source = """
+      ## Morning
+      - [x] 09:00 Pack lunch
+      @note Bring a charger
+      ## Evening
+      - Dinner
+      """
+    let plan = MarkdownParser.parse(source, date: .now)
+    let task = try #require(plan.tasks.first { $0.title == "Pack lunch" })
+    let evening = try #require(plan.sections.first { $0.title == "Evening" })
+    let moved = MarkdownEditing.replacingTask(
+      task, title: "Pack lunch", time: "09:00",
+      description: "Bring two chargers\nhttps://example.com",
+      section: evening, plan: plan, in: source)
+    let movedPlan = MarkdownParser.parse(moved, date: .now, previous: plan)
+    let movedTask = try #require(movedPlan.tasks.first { $0.id == task.id })
+    #expect(movedTask.sectionId == evening.id)
+    #expect(movedTask.isCompleted)
+    #expect(movedTask.description == "Bring two chargers\nhttps://example.com")
+    #expect(moved.contains("## Evening\n- Dinner\n- [x] 09:00 Pack lunch"))
+    #expect(moved.contains("@note Bring two chargers\n@note https://example.com"))
+
+    let unsectioned = MarkdownEditing.replacingTask(
+      movedTask, title: movedTask.title, time: movedTask.scheduledTime ?? "",
+      description: movedTask.description, section: nil, plan: movedPlan, in: moved)
+    let unsectionedPlan = MarkdownParser.parse(unsectioned, date: .now, previous: movedPlan)
+    let unsectionedTask = try #require(unsectionedPlan.tasks.first { $0.id == task.id })
+    #expect(unsectionedTask.sectionId == nil)
+    #expect(unsectionedTask.description == movedTask.description)
+    #expect(unsectioned.hasPrefix("- [x] 09:00 Pack lunch\n@note Bring two chargers"))
+  }
+
   @Test func taskNotesFollowTheirTaskWhenEditedMovedOrDeleted() {
     let source = "@note Standalone\n- First\n@note Bring a charger\n- Second\n@note Check in"
     let plan = MarkdownParser.parse(source, date: .now)

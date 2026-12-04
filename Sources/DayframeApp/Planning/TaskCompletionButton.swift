@@ -26,8 +26,9 @@ struct TaskCompletionButton: View {
           .opacity(task.isCompleted ? 1 : 0)
       }
       .frame(width: 24, height: 24)
+      .padding(14)
+      .contentShape(Rectangle())
     }
-    .frame(minWidth: 44, minHeight: 44)
     .buttonStyle(.plain)
     .accessibilityLabel(
       Text(

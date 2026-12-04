@@ -70,7 +70,7 @@ struct TaskDetailView: View {
             Text(section.title).tag(Optional(section.id))
           }
         }
-        .disabled(draft.task != nil)
+        .accessibilityIdentifier("task-section")
       }
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Cancel", action: cancel) }
@@ -120,12 +120,19 @@ struct TaskDetailView: View {
         localized: "This item changed on another device. Close the editor and try again.")
       return
     }
+    let section = session.plan.sections.first { $0.id == draft.sectionId }
+    guard draft.sectionId == nil || section != nil else {
+      session.error = String(
+        localized: "This item changed on another device. Close the editor and try again.")
+      return
+    }
     let imageLines = imageNames.map { TaskAttachment.imageMarker + $0 }
     let noteLines = draft.description.isEmpty ? [] : [draft.description]
     session.setMarkdown(
       MarkdownEditing.replacingTask(
         task, title: draft.title, time: draft.time,
-        description: (noteLines + imageLines).joined(separator: "\n"), in: session.markdown))
+        description: (noteLines + imageLines).joined(separator: "\n"),
+        section: section, plan: session.plan, in: session.markdown))
     session.save()
     dismiss()
   }
