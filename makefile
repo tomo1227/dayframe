@@ -12,7 +12,6 @@ build: icons
 	cp dayframe/Info.plist "$(APP)/Contents/Info.plist"
 	/usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable Dayframe' "$(APP)/Contents/Info.plist"
 	/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier app.dayframe.Dayframe' "$(APP)/Contents/Info.plist"
-	/usr/libexec/PlistBuddy -c 'Set :DayframeCloudContainer ""' "$(APP)/Contents/Info.plist"
 	cp -R Resources/en.lproj Resources/ja.lproj Resources/Example.md "$(APP)/Contents/Resources/"
 	cp .build/Dayframe.icns "$(APP)/Contents/Resources/Dayframe.icns"
 	/usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string Dayframe.icns' "$(APP)/Contents/Info.plist"
