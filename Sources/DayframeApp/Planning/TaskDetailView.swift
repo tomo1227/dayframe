@@ -43,62 +43,12 @@ struct TaskDetailView: View {
             .font(DayframeStyle.japaneseBody()).lineLimit(3...8)
             .accessibilityIdentifier("task-detail-notes")
         }
-        Section("Links") {
-          ForEach(draft.links.indices, id: \.self) { index in
-            VStack(alignment: .leading, spacing: 4) {
-              HStack(spacing: DayframeStyle.spacing / 2) {
-                TextField("Link URL", text: $draft.links[index])
-                  .font(DayframeStyle.japaneseBody(relativeTo: .callout))
-                  .accessibilityIdentifier("task-detail-link-\(index)")
-                  .autocorrectionDisabled()
-                  #if os(iOS)
-                    .textInputAutocapitalization(.never)
-                    .keyboardType(.URL)
-                  #endif
-                  .onSubmit { showsLinkValidation = true }
-                Button("Remove link", systemImage: "minus.circle", role: .destructive) {
-                  linkToRemove = index
-                  showingLinkRemoval = true
-                }
-                .buttonStyle(.borderless)
-                .labelStyle(.iconOnly)
-                .foregroundStyle(.red)
-              }
-              if TaskLink.normalizedURL(draft.links[index]) == nil,
-                showsLinkValidation || !draft.links[index].isEmpty
-              {
-                Text("Enter a valid web address.")
-                  .font(DayframeStyle.japaneseBody(relativeTo: .callout))
-                  .foregroundStyle(.red)
-                  .accessibilityIdentifier("task-link-error-\(index)")
-              }
-            }
-          }
-          Button("Add link", systemImage: "link", action: addLink)
-        }
-        Section("Attachments") {
-          ForEach(imageNames, id: \.self) { name in
-            HStack(spacing: DayframeStyle.spacing / 2) {
-              AttachmentThumbnail(
-                recordId: session.record.id, filename: name, side: 48
-              )
-              Text(verbatim: name)
-                .font(DayframeStyle.japaneseBody(relativeTo: .callout))
-                .foregroundStyle(.secondary)
-              Spacer()
-              Button("Remove image", systemImage: "minus.circle") {
-                imageNames.removeAll { $0 == name }
-              }
-              .buttonStyle(.borderless)
-              .labelStyle(.iconOnly)
-              .foregroundStyle(.secondary)
-            }
-            .padding(.vertical, 2)
-          }
-          PhotosPicker(selection: $imageSelection, matching: .images) {
-            Label("Add image", systemImage: "photo")
-          }
-        }
+        TaskLinksSection(
+          links: $draft.links, showsValidation: $showsLinkValidation,
+          addLink: addLink, removeLink: requestLinkRemoval)
+        TaskAttachmentsSection(
+          recordId: session.record.id, imageNames: $imageNames,
+          imageSelection: $imageSelection)
         Picker("Section", selection: $draft.sectionId) {
           Text("Unsectioned").tag(UUID?.none)
           ForEach(session.plan.sections) { section in
@@ -140,6 +90,11 @@ struct TaskDetailView: View {
     draft.links.append("")
   }
 
+  private func requestLinkRemoval(at index: Int) {
+    linkToRemove = index
+    showingLinkRemoval = true
+  }
+
   private func loadImage() async {
     guard let item = imageSelection else { return }
     defer {
@@ -158,6 +113,78 @@ struct TaskDetailView: View {
       imageNames.append(url.lastPathComponent)
     } catch {
       if !Task.isCancelled, imageSelection == item { imageLoadFailed = true }
+    }
+  }
+
+  private struct TaskLinksSection: View {
+    @Binding var links: [String]
+    @Binding var showsValidation: Bool
+    let addLink: () -> Void
+    let removeLink: (Int) -> Void
+
+    var body: some View {
+      Section("Links") {
+        ForEach(links.indices, id: \.self) { index in
+          VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: DayframeStyle.spacing / 2) {
+              TextField("Link URL", text: $links[index])
+                .font(DayframeStyle.japaneseBody(relativeTo: .callout))
+                .accessibilityIdentifier("task-detail-link-\(index)")
+                .autocorrectionDisabled()
+                #if os(iOS)
+                  .textInputAutocapitalization(.never)
+                  .keyboardType(.URL)
+                #endif
+                .onSubmit { showsValidation = true }
+              Button("Remove link", systemImage: "minus.circle", role: .destructive) {
+                removeLink(index)
+              }
+              .buttonStyle(.borderless)
+              .labelStyle(.iconOnly)
+              .foregroundStyle(.red)
+            }
+            if TaskLink.normalizedURL(links[index]) == nil,
+              showsValidation || !links[index].isEmpty
+            {
+              Text("Enter a valid web address.")
+                .font(DayframeStyle.japaneseBody(relativeTo: .callout))
+                .foregroundStyle(.red)
+                .accessibilityIdentifier("task-link-error-\(index)")
+            }
+          }
+        }
+        Button("Add link", systemImage: "link", action: addLink)
+      }
+    }
+  }
+
+  private struct TaskAttachmentsSection: View {
+    let recordId: UUID
+    @Binding var imageNames: [String]
+    @Binding var imageSelection: PhotosPickerItem?
+
+    var body: some View {
+      Section("Attachments") {
+        ForEach(imageNames, id: \.self) { name in
+          HStack(spacing: DayframeStyle.spacing / 2) {
+            AttachmentThumbnail(recordId: recordId, filename: name, side: 48)
+            Text(verbatim: name)
+              .font(DayframeStyle.japaneseBody(relativeTo: .callout))
+              .foregroundStyle(.secondary)
+            Spacer()
+            Button("Remove image", systemImage: "minus.circle") {
+              imageNames.removeAll { $0 == name }
+            }
+            .buttonStyle(.borderless)
+            .labelStyle(.iconOnly)
+            .foregroundStyle(.secondary)
+          }
+          .padding(.vertical, 2)
+        }
+        PhotosPicker(selection: $imageSelection, matching: .images) {
+          Label("Add image", systemImage: "photo")
+        }
+      }
     }
   }
 
