@@ -17,8 +17,10 @@ struct TaskRow: View {
   @ScaledMetric(relativeTo: .callout) private var timeWidth = 56.0
   @ScaledMetric(relativeTo: .callout) private var tickOffset = 20.0
   let task: PlanTask
+  let sectionTitle: String?
   let session: EditorSession
   let edit: (PlanTask) -> Void
+  let openDetail: (PlanTask) -> Void
   var rail: RailSegment = .none
 
   private var isSelected: Bool { session.selection?.contains(task.id) == true }
@@ -38,7 +40,7 @@ struct TaskRow: View {
               TaskCompletionButton(task: task, session: session)
             }
           }
-          TaskContent(task: task, sectionTitle: sectionTitle)
+          TaskContent(task: task, sectionTitle: sectionTitle, recordId: session.record.id)
         }
         .padding(.vertical, 12)
       } else {
@@ -54,7 +56,7 @@ struct TaskRow: View {
             TaskCompletionButton(task: task, session: session)
               .padding(.leading, Self.railLaneWidth)
           }
-          TaskContent(task: task, sectionTitle: sectionTitle)
+          TaskContent(task: task, sectionTitle: sectionTitle, recordId: session.record.id)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
         }
         .overlay(alignment: .topLeading) { railOverlay }
@@ -71,8 +73,24 @@ struct TaskRow: View {
       Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
     }
     .contentShape(Rectangle())
-    .onTapGesture { if session.isSelecting { session.toggleSelection(task) } }
+    .onTapGesture {
+      if session.isSelecting {
+        session.toggleSelection(task)
+      } else {
+        openDetail(task)
+      }
+    }
     .accessibilityAddTraits(session.isSelecting ? [.isButton] : [])
+    .accessibilityAction {
+      if !session.isSelecting { openDetail(task) }
+    }
+    .accessibilityLabel(
+      session.isSelecting
+        ? Text(
+          "\(isSelected ? String(localized: "Deselect task") : String(localized: "Select task")), \(task.title)"
+        )
+        : Text("\(String(localized: "Open task details")), \(task.title)")
+    )
   }
 
   /// Replaces the time and completion controls while selection mode is on.
@@ -100,9 +118,6 @@ struct TaskRow: View {
       tickOffset: tickOffset)
   }
 
-  private var sectionTitle: String? {
-    session.plan.sections.first { $0.id == task.sectionId }?.title
-  }
   private func editTask() { edit(task) }
   private func delete() { session.delete([task]) }
 }

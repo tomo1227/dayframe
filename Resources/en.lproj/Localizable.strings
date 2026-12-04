@@ -104,4 +104,10 @@
 "Story preview" = "Story preview";
 "Unable to export" = "Unable to export";
 "%lld / %lld completed" = "%lld / %lld completed";
+"Task details" = "Task details";
+"Open task details" = "Open task details";
+"Attachments" = "Attachments";
+"Add image" = "Add image";
+"Remove image" = "Remove image";
+"Add link" = "Add link";
 "This plan was edited in another window. Your draft was saved in Dayframe/Recovered." = "This plan was edited in another window. Your draft was saved in Dayframe/Recovered.";

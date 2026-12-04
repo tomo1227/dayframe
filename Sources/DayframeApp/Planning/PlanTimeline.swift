@@ -6,11 +6,14 @@ struct PlanTimeline: View {
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.locale) private var locale
   let session: EditorSession
+  let openDetail: (PlanTask) -> Void
   let edit: (PlanTask) -> Void
 
   var body: some View {
-    let timed = session.plan.tasks.filter { $0.scheduledTime != nil }
-    let untimed = session.plan.tasks.filter { $0.scheduledTime == nil }
+    let plan = session.plan
+    let timed = plan.tasks.filter { $0.scheduledTime != nil }
+    let untimed = plan.tasks.filter { $0.scheduledTime == nil }
+    let sectionTitles = Dictionary(uniqueKeysWithValues: plan.sections.map { ($0.id, $0.title) })
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 12) {
         HStack(alignment: .firstTextBaseline) {
@@ -38,11 +41,11 @@ struct PlanTimeline: View {
         }
         TaskGroup(
           title: String(localized: "Timeline"), collectionID: "timed", tasks: timed,
-          session: session, edit: edit)
+          sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail)
         if !untimed.isEmpty {
           TaskGroup(
             title: String(localized: "Anytime"), collectionID: "untimed", tasks: untimed,
-            session: session, edit: edit)
+            sectionTitles: sectionTitles, session: session, edit: edit, openDetail: openDetail)
         }
       }
       .padding(DayframeStyle.margin).frame(maxWidth: 720)

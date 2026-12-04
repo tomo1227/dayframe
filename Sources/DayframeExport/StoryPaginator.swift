@@ -75,7 +75,8 @@ public enum StoryPaginator {
         task.sectionId.map(options.includedSections.contains) ?? options.showUnsectioned
       else { continue }
       append(
-        id: task.id.uuidString, title: task.title, description: task.description,
+        id: task.id.uuidString, title: task.title,
+        description: TaskAttachment.strippingImages(task.description),
         section: task.sectionId.flatMap { sections[$0] }, time: task.scheduledTime,
         completed: task.isCompleted)
     }

@@ -8,6 +8,7 @@ import SwiftUI
     let session: EditorSession
     @Binding var mode: EditorMode
     let edit: (PlanTask) -> Void
+    let openDetail: (PlanTask) -> Void
 
     var body: some View {
       if sizeClass == .regular && !typeSize.isAccessibilitySize {
@@ -15,12 +16,12 @@ import SwiftUI
           HStack(spacing: 0) {
             MarkdownEditor(session: session).frame(minWidth: 280)
             Divider()
-            PlanTimeline(session: session, edit: edit).frame(minWidth: 360)
+            PlanTimeline(session: session, edit: edit, openDetail: openDetail).frame(minWidth: 360)
           }
-          CompactWorkspace(session: session, mode: $mode, edit: edit)
+          CompactWorkspace(session: session, mode: $mode, edit: edit, openDetail: openDetail)
         }
       } else {
-        CompactWorkspace(session: session, mode: $mode, edit: edit)
+        CompactWorkspace(session: session, mode: $mode, edit: edit, openDetail: openDetail)
       }
     }
   }

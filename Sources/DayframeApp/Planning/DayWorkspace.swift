@@ -7,6 +7,7 @@ struct DayWorkspace: View {
   @Environment(\.scenePhase) private var scenePhase
   @State private var session: EditorSession
   @State private var mode: EditorMode = .plan
+  @State private var detailTask: PlanTask?
   @State private var taskDraft: TaskDraft?
   @State private var showingSection = false
   @State private var editingSection: PlanSection?
@@ -22,7 +23,7 @@ struct DayWorkspace: View {
   }
 
   var body: some View {
-    WorkspaceLayout(session: session, mode: $mode, edit: edit)
+    WorkspaceLayout(session: session, mode: $mode, edit: edit, openDetail: { detailTask = $0 })
       .toolbar {
         ToolbarItemGroup(placement: .primaryAction) {
           Button("New task", systemImage: "plus", action: addTask).keyboardShortcut("n")
@@ -61,6 +62,7 @@ struct DayWorkspace: View {
               WorkspaceActions(
                 session: session, addSection: addSection, editSection: editSection,
                 importMarkdown: importMarkdown, exportMarkdown: exportMarkdown,
+      .sheet(item: $detailTask) { task in TaskDetailView(task: task, session: session) }
                 showRecovery: showRecovery)
             }
           }

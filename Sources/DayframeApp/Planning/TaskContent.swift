@@ -5,6 +5,7 @@ struct TaskContent: View {
   @Environment(\.colorScheme) private var colorScheme
   let task: PlanTask
   let sectionTitle: String?
+  let recordId: UUID
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       if let sectionTitle {
@@ -18,8 +19,7 @@ struct TaskContent: View {
             : AnyShapeStyle(DayframeStyle.ink(in: colorScheme))
         )
       if !task.description.isEmpty {
-        Text(task.description).font(DayframeStyle.japaneseBody(relativeTo: .callout))
-          .foregroundStyle(.secondary)
+        TaskNoteView(description: task.description, recordId: recordId)
       }
     }
   }

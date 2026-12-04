@@ -5,6 +5,7 @@ struct CompactWorkspace: View {
   let session: EditorSession
   @Binding var mode: EditorMode
   let edit: (PlanTask) -> Void
+  let openDetail: (PlanTask) -> Void
 
   var body: some View {
     content
@@ -21,7 +22,7 @@ struct CompactWorkspace: View {
 
   @ContentBuilder private var content: some View {
     if mode == .plan {
-      PlanTimeline(session: session, edit: edit)
+      PlanTimeline(session: session, edit: edit, openDetail: openDetail)
     } else {
       MarkdownEditor(session: session)
     }
