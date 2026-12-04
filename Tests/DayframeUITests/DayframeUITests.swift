@@ -66,15 +66,14 @@ final class DayframeUITests: XCTestCase {
       app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
       app.launch()
 
-      let planHeading = app.staticTexts["plan-date-heading"]
-      XCTAssertTrue(planHeading.waitForExistence(timeout: 10))
-      planHeading.twoFingerTap()
+      let completion = app.progressIndicators["Completion"]
+      XCTAssertTrue(completion.waitForExistence(timeout: 10))
+      completion.twoFingerTap()
       XCTAssertTrue(app.textViews["markdown-editor"].waitForExistence(timeout: 5))
 
-      let markdownHeading = app.staticTexts["markdown-heading"]
-      XCTAssertTrue(markdownHeading.waitForExistence(timeout: 5))
-      markdownHeading.twoFingerTap()
-      XCTAssertTrue(planHeading.waitForExistence(timeout: 5))
+      let editor = app.textViews["markdown-editor"]
+      editor.twoFingerTap()
+      XCTAssertTrue(completion.waitForExistence(timeout: 5))
     }
 
     func testTaskDetailKeepsImageAttachmentsSeparateFromLinks() throws {

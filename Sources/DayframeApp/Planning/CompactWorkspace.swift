@@ -9,6 +9,9 @@ struct CompactWorkspace: View {
 
   var body: some View {
     content
+      #if os(iOS)
+        .gesture(TwoFingerTapGesture(action: toggleMode))
+      #endif
       .safeAreaBar(edge: .bottom) {
         Picker("View", selection: $mode) {
           Text("Plan").tag(EditorMode.plan)
@@ -26,11 +29,9 @@ struct CompactWorkspace: View {
 
   @ContentBuilder private var content: some View {
     if mode == .plan {
-      PlanTimeline(
-        session: session, edit: edit, openDetail: openDetail,
-        onTwoFingerTapHeader: toggleMode)
+      PlanTimeline(session: session, edit: edit, openDetail: openDetail)
     } else {
-      MarkdownEditor(session: session, onTwoFingerTapHeader: toggleMode)
+      MarkdownEditor(session: session)
     }
   }
 

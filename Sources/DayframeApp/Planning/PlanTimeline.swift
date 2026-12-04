@@ -7,7 +7,6 @@ struct PlanTimeline: View {
   let session: EditorSession
   let edit: (PlanTask) -> Void
   let openDetail: (PlanTask) -> Void
-  var onTwoFingerTapHeader: () -> Void = {}
 
   var body: some View {
     let plan = session.plan
@@ -23,12 +22,6 @@ struct PlanTimeline: View {
         Text(verbatim: "\(numericDate)(\(weekday))")
           .font(DayframeStyle.japaneseHeading(size: 34, relativeTo: .largeTitle))
           .foregroundStyle(DayframeStyle.ink(in: colorScheme))
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(Rectangle())
-          #if os(iOS)
-            .gesture(TwoFingerTapGesture(action: onTwoFingerTapHeader))
-          #endif
-          .accessibilityIdentifier("plan-date-heading")
         ProgressView(value: plan.progress)
           .progressViewStyle(RailProgressStyle())
           .accessibilityLabel("Completion")
