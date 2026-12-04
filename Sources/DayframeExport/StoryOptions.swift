@@ -9,10 +9,8 @@ public struct StoryOptions: Equatable {
   public var font: StoryFont = .serif
   public var showCompleted: Bool = true
   public var showProgress: Bool = true
-  public var showBranding: Bool = true
   public var includedSections: Set<UUID> = []
   public var showUnsectioned: Bool = true
-  public var dateStyle: StoryDateStyle = .full
   public var textScale: Double = 1
   public var dateScale: Double = 1
 

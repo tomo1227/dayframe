@@ -17,14 +17,6 @@ public struct StoryCanvas: View {
   public var body: some View {
     let aspectRatio = options.aspectRatio
     VStack(alignment: .leading, spacing: 0) {
-      HStack {
-        Text(plan.date.formatted(.dateTime.weekday(.wide).locale(locale)).uppercased())
-          .font(.custom(StoryFont.sans.postScriptName, fixedSize: 10))
-          .kerning(1.5)
-        Spacer()
-        Image(systemName: "sun.max").font(.system(size: 16)).accessibilityHidden(true)
-      }
-      .padding(.bottom, 12)
       Text(dateLabel)
         .font(
           .custom(
@@ -33,7 +25,6 @@ public struct StoryCanvas: View {
         )
         .lineLimit(2).minimumScaleFactor(0.65)
         .padding(.bottom, 8)
-      // 額縁の縁 — the full-width rule the day is hung from.
       Rectangle().fill(options.template.accent ?? options.foreground)
         .frame(height: options.template == .editorial ? 2 : 0.5)
         .padding(.bottom, 18)
@@ -49,12 +40,9 @@ public struct StoryCanvas: View {
         .foregroundStyle(options.template.accent ?? options.foreground)
         .font(.custom("HelveticaNeue", fixedSize: 11)).padding(.bottom, 12)
       }
-      HStack {
-        if options.showBranding { Text("DAYFRAME").font(.custom("HelveticaNeue", fixedSize: 9)) }
-        Spacer()
-        if page.total > 1 {
-          Text("\(page.id + 1) / \(page.total)").font(.custom("HelveticaNeue", fixedSize: 9))
-        }
+      Spacer()
+      if page.total > 1 {
+        Text("\(page.id + 1) / \(page.total)").font(.custom("HelveticaNeue", fixedSize: 9))
       }
     }
     .padding(.horizontal, StoryAspectRatio.horizontalInset)
@@ -67,10 +55,8 @@ public struct StoryCanvas: View {
   }
 
   private var dateLabel: String {
-    switch options.dateStyle {
-    case .full: plan.date.formatted(.dateTime.month(.wide).day().year().locale(locale))
-    case .short: plan.date.formatted(.dateTime.month(.abbreviated).day().locale(locale))
-    case .iso: plan.date.formatted(.iso8601.year().month().day().dateSeparator(.dash))
-    }
+    let weekday = plan.date.formatted(.dateTime.weekday(.abbreviated).locale(locale))
+    let numericDate = plan.date.formatted(Date.FormatStyle(date: .numeric).locale(locale))
+    return "\(numericDate)(\(weekday))"
   }
 }

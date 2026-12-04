@@ -41,7 +41,6 @@ struct ExportView: View {
         }
         .padding(DayframeStyle.margin)
       }
-      .navigationTitle("Frame your day")
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Done", action: close) }
         ToolbarItemGroup(placement: .primaryAction) {

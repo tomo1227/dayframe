@@ -68,7 +68,6 @@
 "Unable to complete action" = "操作を完了できませんでした";
 "Unable to open Dayframe" = "Dayframeを開けませんでした";
 "Unable to load plan" = "プランを読み込めませんでした";
-"Frame your day" = "一日をフレームに";
 "Aspect ratio" = "アスペクト比";
 "Template" = "テンプレート";
 "Template for new plans" = "新規プランのテンプレート";
@@ -96,13 +95,8 @@
 "Light appearance" = "ライト";
 "Dark appearance" = "ダーク";
 "Mono" = "等幅";
-"Date format" = "日付の形式";
-"Full date" = "年月日";
-"Short date" = "月日";
-"ISO date" = "ISO形式";
 "Completed tasks" = "完了タスクを表示";
 "Completion count" = "完了数を表示";
-"Dayframe signature" = "Dayframeの署名";
 "Save PNG" = "PNGを保存";
 "Share" = "共有";
 "Page" = "ページ";

@@ -113,7 +113,6 @@ struct StoryExportTests {
     let date = Date(timeIntervalSince1970: 1_789_992_000)
     let plan = MarkdownParser.parse("- Task", date: date)
     var options = StoryOptions()
-    options.dateStyle = .iso
     options.dateScale = scale
     let page = try #require(StoryPaginator.pages(for: plan, options: options).first)
     let data = try StoryRenderer.png(

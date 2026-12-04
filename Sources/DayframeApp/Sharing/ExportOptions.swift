@@ -17,15 +17,9 @@ struct ExportOptions: View {
       Picker("Font", selection: $options.font) {
         ForEach(StoryFont.allCases) { font in Text(LocalizedStringKey(font.rawValue)).tag(font) }
       }
-      Picker("Date format", selection: $options.dateStyle) {
-        ForEach(StoryDateStyle.allCases) { style in
-          Text(LocalizedStringKey(style.rawValue)).tag(style)
-        }
-      }
       Divider()
       Toggle("Completed tasks", isOn: $options.showCompleted)
       Toggle("Completion count", isOn: $options.showProgress)
-      Toggle("Dayframe signature", isOn: $options.showBranding)
       Divider()
       Text("Sections").font(.headline)
       Toggle("Unsectioned", isOn: $options.showUnsectioned)

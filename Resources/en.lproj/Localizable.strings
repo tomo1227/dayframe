@@ -68,7 +68,6 @@
 "Unable to complete action" = "Unable to complete action";
 "Unable to open Dayframe" = "Unable to open Dayframe";
 "Unable to load plan" = "Unable to load plan";
-"Frame your day" = "Frame your day";
 "Aspect ratio" = "Aspect ratio";
 "Template" = "Template";
 "Template for new plans" = "Template for new plans";
@@ -96,13 +95,8 @@
 "Light appearance" = "Light";
 "Dark appearance" = "Dark";
 "Mono" = "Mono";
-"Date format" = "Date format";
-"Full date" = "Full date";
-"Short date" = "Short date";
-"ISO date" = "ISO date";
 "Completed tasks" = "Completed tasks";
 "Completion count" = "Completion count";
-"Dayframe signature" = "Dayframe signature";
 "Save PNG" = "Save PNG";
 "Share" = "Share";
 "Page" = "Page";
