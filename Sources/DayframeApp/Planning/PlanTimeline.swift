@@ -10,8 +10,7 @@ struct PlanTimeline: View {
 
   var body: some View {
     let plan = session.plan
-    let timed = plan.tasks.filter { $0.scheduledTime != nil }
-    let untimed = plan.tasks.filter { $0.scheduledTime == nil }
+    let (timed, untimed) = splitTasks(plan.tasks)
     let sectionTitles = Dictionary(uniqueKeysWithValues: plan.sections.map { ($0.id, $0.title) })
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 12) {
@@ -55,6 +54,19 @@ struct PlanTimeline: View {
         for: PlanTask.self, in: String.self, isEnabled: !session.isSelecting, move: moveTasks)
     }
     .swipeActionsContainer()
+  }
+
+  private func splitTasks(_ tasks: [PlanTask]) -> (timed: [PlanTask], untimed: [PlanTask]) {
+    var timed: [PlanTask] = []
+    var untimed: [PlanTask] = []
+    for task in tasks {
+      if task.scheduledTime == nil {
+        untimed.append(task)
+      } else {
+        timed.append(task)
+      }
+    }
+    return (timed, untimed)
   }
 
   /// Same-group reorders keep their time slots; cross-group moves change timing.

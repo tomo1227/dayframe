@@ -22,6 +22,15 @@ struct MarkdownParserTests {
     #expect(inserted.tasks.first(where: { $0.title == "Second" })?.id == plan.tasks[1].id)
     #expect(inserted.sections.first(where: { $0.title == "Work" })?.id == plan.sections[0].id)
   }
+
+  @Test func duplicateTasksKeepIdentityInSourceOrder() {
+    let source = "## Work\n- Repeat\n- Repeat"
+    let previous = MarkdownParser.parse(source, date: .now)
+    let updated = MarkdownParser.parse(
+      "## Work\n- Repeat\n- Inserted\n- Repeat", date: .now, previous: previous)
+    #expect(updated.tasks.filter { $0.title == "Repeat" }.map(\.id) == previous.tasks.map(\.id))
+  }
+
   @Test func completionPreservesSource() {
     let source =
       "# 2026-11-26\n\n## Morning\n- [ ] 07:00 Read\n  A quiet start\n\n> Keep this note\n- Coffee\n"

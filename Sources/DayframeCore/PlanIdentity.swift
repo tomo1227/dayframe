@@ -2,11 +2,14 @@ import Foundation
 
 enum PlanIdentity {
   static func preserve(in plan: inout DailyPlan, previous: DailyPlan) {
-    let sectionIds = match(
-      old: previous.sections, new: plan.sections,
-      rules: [
-        { $0.title == $1.title }, { $0.sourceLine == $1.sourceLine },
-      ])
+    var sectionIds = [UUID?](repeating: nil, count: plan.sections.count)
+    var matchedSections: Set<Int> = []
+    match(
+      old: previous.sections, new: plan.sections, key: \.title,
+      matchedOldIndices: &matchedSections, result: &sectionIds)
+    match(
+      old: previous.sections, new: plan.sections, key: \.sourceLine,
+      matchedOldIndices: &matchedSections, result: &sectionIds)
     var sectionMap: [UUID: UUID] = [:]
     for index in plan.sections.indices {
       let original = plan.sections[index].id
@@ -17,31 +20,59 @@ enum PlanIdentity {
     for index in plan.tasks.indices {
       plan.tasks[index].sectionId = plan.tasks[index].sectionId.flatMap { sectionMap[$0] }
     }
-    let taskIds = match(
+    var taskIds = [UUID?](repeating: nil, count: plan.tasks.count)
+    var matchedTasks: Set<Int> = []
+    match(
       old: previous.tasks, new: plan.tasks,
-      rules: [
-        { $0.title == $1.title && $0.sectionId == $1.sectionId },
-        { $0.title == $1.title },
-        { $0.sourceLine == $1.sourceLine && $0.sectionId == $1.sectionId },
-      ])
+      key: { TaskTitleSection(title: $0.title, sectionId: $0.sectionId) },
+      matchedOldIndices: &matchedTasks, result: &taskIds)
+    match(
+      old: previous.tasks, new: plan.tasks, key: \.title,
+      matchedOldIndices: &matchedTasks, result: &taskIds)
+    match(
+      old: previous.tasks, new: plan.tasks,
+      key: { TaskLineSection(sourceLine: $0.sourceLine, sectionId: $0.sectionId) },
+      matchedOldIndices: &matchedTasks, result: &taskIds)
     for index in plan.tasks.indices {
       plan.tasks[index].id = taskIds[index] ?? plan.tasks[index].id
     }
   }
 
-  private static func match<Element: Identifiable>(
-    old: [Element], new: [Element],
-    rules: [(Element, Element) -> Bool]
-  ) -> [UUID?] where Element.ID == UUID {
-    var remaining = old
-    var result = [UUID?](repeating: nil, count: new.count)
-    for rule in rules {
-      for index in new.indices where result[index] == nil {
-        if let found = remaining.firstIndex(where: { rule($0, new[index]) }) {
-          result[index] = remaining.remove(at: found).id
-        }
-      }
+  private static func match<Element: Identifiable, Key: Hashable>(
+    old: [Element], new: [Element], key: (Element) -> Key,
+    matchedOldIndices: inout Set<Int>, result: inout [UUID?]
+  ) where Element.ID == UUID {
+    var oldIndicesByKey: [Key: [Int]] = [:]
+    for (index, element) in old.enumerated() {
+      oldIndicesByKey[key(element), default: []].append(index)
     }
-    return result
+
+    var nextIndexByKey: [Key: Int] = [:]
+    for newIndex in new.indices where result[newIndex] == nil {
+      let lookup = key(new[newIndex])
+      guard let oldIndices = oldIndicesByKey[lookup] else { continue }
+      var cursor = nextIndexByKey[lookup, default: 0]
+      while cursor < oldIndices.count, matchedOldIndices.contains(oldIndices[cursor]) {
+        cursor += 1
+      }
+      guard cursor < oldIndices.count else {
+        nextIndexByKey[lookup] = cursor
+        continue
+      }
+      let oldIndex = oldIndices[cursor]
+      matchedOldIndices.insert(oldIndex)
+      result[newIndex] = old[oldIndex].id
+      nextIndexByKey[lookup] = cursor + 1
+    }
+  }
+
+  private struct TaskTitleSection: Hashable {
+    let title: String
+    let sectionId: UUID?
+  }
+
+  private struct TaskLineSection: Hashable {
+    let sourceLine: Int
+    let sectionId: UUID?
   }
 }
