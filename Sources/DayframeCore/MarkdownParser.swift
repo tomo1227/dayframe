@@ -56,8 +56,8 @@ public enum MarkdownParser {
   }
 
   private static func appendLink(_ link: String, taskId: UUID?, to plan: inout DailyPlan) {
-    guard let taskId, let index = plan.tasks.firstIndex(where: { $0.id == taskId }) else { return }
-    plan.tasks[index].links.append(link)
+    guard let taskId, plan.tasks.last?.id == taskId else { return }
+    plan.tasks[plan.tasks.count - 1].links.append(link)
   }
 
   public static func codeExcerpts(in markdown: String) -> [(sourceLine: Int, text: String)] {

@@ -172,7 +172,7 @@ struct PlanTimeline: View {
 
     var markdown = session.markdown
     var plan = session.plan
-    for source in sources {
+    for (index, source) in sources.enumerated() {
       guard let task = plan.tasks.first(where: { $0.id == source.id }) else { return }
       let destination =
         anchorID.flatMap { id in plan.tasks.first { $0.id == id } } ?? task
@@ -183,8 +183,10 @@ struct PlanTimeline: View {
       markdown = MarkdownEditing.movingTask(
         task, to: destination, afterDestination: isEnd,
         scheduledTime: scheduledTime, plan: plan, in: markdown)
-      plan = MarkdownParser.parse(markdown, date: plan.date, previous: plan)
-      if isEnd { anchorID = task.id }
+      if index + 1 < sources.count {
+        plan = MarkdownParser.parse(markdown, date: plan.date, previous: plan)
+        if isEnd { anchorID = task.id }
+      }
     }
     session.setMarkdown(markdown)
   }
