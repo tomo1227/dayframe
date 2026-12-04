@@ -10,6 +10,21 @@ final class DayframeUITests: XCTestCase {
   }
 
   #if os(iOS)
+    func testLaunchOverlayDisappearsAndDoesNotReplayOnForeground() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launch()
+
+      let overlay = app.otherElements["launch-overlay"]
+      XCTAssertTrue(overlay.waitForNonExistence(timeout: 5))
+      XCTAssertTrue(app.buttons["select-tasks"].waitForExistence(timeout: 10))
+
+      XCUIDevice.shared.press(.home)
+      app.activate()
+      XCTAssertFalse(overlay.exists)
+      XCTAssertTrue(app.buttons["select-tasks"].waitForExistence(timeout: 5))
+    }
+
     func testSelectionHidesTaskSwipeAndContextActionsUntilDone() {
       let app = XCUIApplication()
       app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]

@@ -18,6 +18,7 @@ Dayframeは「その日の計画をMarkdownで書き、確認し、残す」こ�
 Xcode 27.2以降、iOS / macOS 27以降が必要です。
 
 - `Dayframe.xcodeproj`を開き、`Dayframe`スキームとMacまたはiPhone Simulatorを選んで実行します。
+- 起動時は通常画面の上に短い演出を表示します。「視差効果を減らす」がオンの場合は演出と待ち時間を省略します。
 - Macのローカル版は`make run`で起動できます。アプリは`.build/Dayframe.app`に生成されます。
 - 実機ではSigning & Capabilitiesで自分のTeamと、一意のBundle Identifierを設定してください。
 - 日付一覧から過去・未来へ移動できます。MacはMarkdownとプランを左右分割、狭いウィンドウとiPhoneは切り替え表示です。
