@@ -425,10 +425,11 @@ final class DayframeUITests: XCTestCase {
       if !aspectRatio.isHittable { app.swipeUp() }
       aspectRatio.tap()
       XCTAssertTrue(app.buttons["9:16"].exists)
+      XCTAssertTrue(app.buttons["10:16"].exists)
       XCTAssertTrue(app.buttons["4:5"].exists)
       XCTAssertFalse(app.buttons["16:9"].exists)
       XCTAssertFalse(app.buttons["16:10"].exists)
-      app.buttons["10:16"].tap()
+      app.buttons["3:4"].tap()
       expectation(for: enabled, evaluatedWith: saveImage)
       waitForExpectations(timeout: 5)
       saveImage.tap()

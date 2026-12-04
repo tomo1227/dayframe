@@ -127,6 +127,8 @@ struct StoryExportTests {
       #expect(image.width == 1080 && image.height == 1920)
     case .portraitWide:
       #expect(image.width == 1080 && image.height == 1728)
+    case .threeFour:
+      #expect(image.width == 1080 && image.height == 1440)
     case .post:
       #expect(image.width == 1080 && image.height == 1350)
     }

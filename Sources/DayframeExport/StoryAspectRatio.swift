@@ -3,6 +3,7 @@ import Foundation
 public enum StoryAspectRatio: String, CaseIterable, Identifiable, Sendable {
   case portrait = "9:16"
   case portraitWide = "10:16"
+  case threeFour = "3:4"
   case post = "4:5"
 
   public var id: Self { self }
@@ -11,6 +12,7 @@ public enum StoryAspectRatio: String, CaseIterable, Identifiable, Sendable {
     switch self {
     case .portrait: CGSize(width: 360, height: 640)
     case .portraitWide: CGSize(width: 360, height: 576)
+    case .threeFour: CGSize(width: 360, height: 480)
     case .post: CGSize(width: 360, height: 450)
     }
   }
@@ -24,7 +26,7 @@ public enum StoryAspectRatio: String, CaseIterable, Identifiable, Sendable {
     switch self {
     case .portrait: 36
     case .portraitWide: 32
-    case .post: 28
+    case .threeFour, .post: 28
     }
   }
 
