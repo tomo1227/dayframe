@@ -704,6 +704,21 @@ final class DayframeUITests: XCTestCase {
   }
 
   #if os(macOS)
+    func testMacNewTaskSheetHasUsableSize() {
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)"]
+      app.launch()
+
+      let add = app.buttons["new-task"]
+      XCTAssertTrue(add.waitForExistence(timeout: 10))
+      add.click()
+      let sheet = app.sheets.firstMatch
+      XCTAssertTrue(sheet.waitForExistence(timeout: 5))
+      XCTAssertGreaterThanOrEqual(sheet.frame.width, 440)
+      XCTAssertGreaterThanOrEqual(sheet.frame.height, 380)
+      XCTAssertTrue(app.buttons["保存"].exists)
+    }
+
     func testMacFullscreenPreviewAndTextSizeReset() {
       let app = XCUIApplication()
       app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]

@@ -46,7 +46,11 @@ struct TaskEditor: View {
         }
       }
     }
-    .frame(idealWidth: 440, idealHeight: 380)
+    #if os(macOS)
+      .frame(width: 440, height: 380)
+    #else
+      .frame(idealWidth: 440, idealHeight: 380)
+    #endif
   }
 
   private func cancel() { dismiss() }

@@ -67,7 +67,11 @@ struct TaskDetailView: View {
         }
       }
     }
-    .frame(idealWidth: 440, idealHeight: 480)
+    #if os(macOS)
+      .frame(width: 440, height: 480)
+    #else
+      .frame(idealWidth: 440, idealHeight: 480)
+    #endif
     .task(id: imageSelection) { await loadImage() }
     .alert("Unable to add image", isPresented: $imageLoadFailed) {
     }
