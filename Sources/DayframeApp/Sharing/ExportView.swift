@@ -2,6 +2,10 @@ import DayframeCore
 import DayframeExport
 import SwiftUI
 
+#if os(iOS)
+  import Photos
+#endif
+
 struct ExportView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
@@ -10,7 +14,12 @@ struct ExportView: View {
   @State private var renderedOptions: StoryOptions?
   @State private var page: StoryPage?
   @State private var url: URL?
-  @State private var document: PNGDocument?
+  #if os(iOS)
+    @State private var savedToPhotos = false
+  #else
+    @State private var document: PNGDocument?
+    @State private var showingFileExporter = false
+  #endif
   @State private var saving = false
   @State private var error: String?
   @State private var showingError = false
@@ -43,18 +52,25 @@ struct ExportView: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) { Button("Done", action: close) }
         ToolbarItemGroup(placement: .primaryAction) {
-          Button("Save PNG", systemImage: "square.and.arrow.down", action: savePNG)
-            .disabled(!canExport)
+          saveButton
+            .accessibilityIdentifier("save-story-image")
+            .disabled(!canExport || saving)
           ShareLink(items: url.map { [$0] } ?? []) {
             Label("Share", systemImage: "square.and.arrow.up")
           }
           .disabled(!canExport)
         }
       }
-      .fileExporter(
-        isPresented: $saving, document: document, contentType: .png,
-        defaultFilename: "Dayframe.png", onCompletion: receiveSave
-      )
+      #if os(iOS)
+        .alert("Saved to Photos", isPresented: $savedToPhotos) {
+          Button("OK", role: .cancel) {}
+        }
+      #else
+        .fileExporter(
+          isPresented: $showingFileExporter, document: document, contentType: .png,
+          defaultFilename: "Dayframe.png", onCompletion: receiveSave
+        )
+      #endif
       .alert("Unable to export", isPresented: $showingError) {
       } message: {
         Text(error ?? "")
@@ -70,6 +86,19 @@ struct ExportView: View {
   }
 
   private var canExport: Bool { renderedOptions == options && url != nil }
+
+  private var saveButton: some View {
+    #if os(iOS)
+      Button(
+        saving ? "Saving image…" : "Save to Photos",
+        systemImage: "square.and.arrow.down", action: saveToPhotos)
+    #else
+      Button(
+        saving ? "Saving image…" : "Save PNG", systemImage: "square.and.arrow.down", action: savePNG
+      )
+      .disabled(showingFileExporter)
+    #endif
+  }
 
   private var preview: some View {
     let matchesRatio = renderedOptions?.aspectRatio == options.aspectRatio
@@ -102,17 +131,53 @@ struct ExportView: View {
       report(error)
     }
   }
-  private func savePNG() {
-    do {
-      guard canExport, let url else { return }
-      document = PNGDocument(data: try Data(contentsOf: url))
+  #if os(iOS)
+    private func saveToPhotos() {
+      guard canExport, !saving, let url else { return }
       saving = true
-    } catch { report(error) }
-  }
+      Task {
+        defer { saving = false }
+        do {
+          let authorization = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
+          guard authorization == .authorized else {
+            throw CocoaError(
+              .fileWriteNoPermission,
+              userInfo: [
+                NSLocalizedDescriptionKey: String(
+                  localized: "Allow Dayframe to add photos in Settings, then try again.")
+              ])
+          }
+          let data = try await StoryRenderer.heic(fromPNG: url)
+          try await PHPhotoLibrary.shared().performChanges { @Sendable in
+            let resourceOptions = PHAssetResourceCreationOptions()
+            resourceOptions.contentType = .heic
+            resourceOptions.originalFilename = "Dayframe.heic"
+            PHAssetCreationRequest.forAsset()
+              .addResource(with: .photo, data: data, options: resourceOptions)
+          }
+          savedToPhotos = true
+        } catch { report(error) }
+      }
+    }
+  #else
+    private func savePNG() {
+      guard canExport, !saving, !showingFileExporter, let url else { return }
+      saving = true
+      Task {
+        defer { saving = false }
+        do {
+          document = try await PNGDocument(contentsOf: url)
+          showingFileExporter = true
+        } catch { report(error) }
+      }
+    }
+
+    private func receiveSave(_ result: Result<URL, Error>) {
+      if case .failure(let error) = result { report(error) }
+    }
+  #endif
+
   private func close() { dismiss() }
-  private func receiveSave(_ result: Result<URL, Error>) {
-    if case .failure(let error) = result { report(error) }
-  }
   private func report(_ error: Error) {
     self.error = error.localizedDescription
     showingError = true

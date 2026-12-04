@@ -91,6 +91,10 @@
 "Completed tasks" = "完了タスクを表示";
 "Completion count" = "完了数を表示";
 "Save PNG" = "PNGを保存";
+"Save to Photos" = "写真に保存";
+"Saving image…" = "画像を保存中…";
+"Saved to Photos" = "写真に保存しました";
+"Allow Dayframe to add photos in Settings, then try again." = "設定でDayframeに写真の追加を許可してから、もう一度お試しください。";
 "Share" = "共有";
 "Story preview" = "ストーリーズのプレビュー";
 "Unable to export" = "書き出せませんでした";

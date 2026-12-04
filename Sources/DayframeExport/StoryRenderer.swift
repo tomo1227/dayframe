@@ -13,10 +13,27 @@ public enum StoryRenderer {
     renderer.scale = 3
     renderer.isOpaque = true
     guard let image = renderer.cgImage else { throw CocoaError(.coderInvalidValue) }
+    return try encode(image, as: .png)
+  }
+
+  @concurrent
+  public nonisolated static func heic(fromPNG url: URL) async throws -> Data {
+    let data = try Data(contentsOf: url)
+    guard
+      let source = CGImageSourceCreateWithData(data as CFData, nil),
+      CGImageSourceGetType(source) == UTType.png.identifier as CFString,
+      let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else {
+      throw CocoaError(.fileReadCorruptFile)
+    }
+    return try encode(image, as: .heic)
+  }
+
+  private nonisolated static func encode(_ image: CGImage, as type: UTType) throws -> Data {
     let data = NSMutableData()
     guard
       let destination = CGImageDestinationCreateWithData(
-        data, UTType.png.identifier as CFString, 1, nil)
+        data, type.identifier as CFString, 1, nil)
     else {
       throw CocoaError(.fileWriteUnknown)
     }

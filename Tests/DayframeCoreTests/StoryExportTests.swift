@@ -3,6 +3,7 @@ import DayframeExport
 import Foundation
 import ImageIO
 import Testing
+import UniformTypeIdentifiers
 
 @testable import DayframeCore
 @testable import DayframeExport
@@ -130,6 +131,35 @@ struct StoryExportTests {
       #expect(image.width == 1920 && image.height == 1200)
     case .post:
       #expect(image.width == 1080 && image.height == 1350)
+    }
+  }
+
+  @MainActor
+  @Test(arguments: StoryAspectRatio.allCases)
+  func photoExportConvertsPNGToHEICWithoutResizing(ratio: StoryAspectRatio) async throws {
+    let plan = MarkdownParser.parse("- Task", date: .now)
+    var options = StoryOptions()
+    options.aspectRatio = ratio
+    let page = StoryLayout.page(for: plan, options: options)
+    let url = try StoryRenderer.export(
+      plan: plan, page: page, options: options, locale: Locale(identifier: "en"))
+    defer { try? FileManager.default.removeItem(at: url.deletingLastPathComponent()) }
+    let heic = try await StoryRenderer.heic(fromPNG: url)
+    let source = try #require(CGImageSourceCreateWithData(heic as CFData, nil))
+    #expect(CGImageSourceGetType(source) == UTType.heic.identifier as CFString)
+    #expect(CGImageSourceGetCount(source) == 1)
+    let image = try #require(CGImageSourceCreateImageAtIndex(source, 0, nil))
+    let pngSource = try #require(CGImageSourceCreateWithURL(url as CFURL, nil))
+    let pngImage = try #require(CGImageSourceCreateImageAtIndex(pngSource, 0, nil))
+    #expect(image.width == pngImage.width && image.height == pngImage.height)
+  }
+
+  @Test func photoExportRejectsInvalidPNG() async throws {
+    let url = URL.temporaryDirectory.appending(path: "\(UUID()).png")
+    try Data().write(to: url)
+    defer { try? FileManager.default.removeItem(at: url) }
+    await #expect(throws: CocoaError(.fileReadCorruptFile)) {
+      try await StoryRenderer.heic(fromPNG: url)
     }
   }
 

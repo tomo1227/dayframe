@@ -12,6 +12,7 @@
     <key>CFBundleLocalizations</key><array><string>en</string><string>ja</string></array>
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSPhotoLibraryAddUsageDescription</key><string>Dayframe saves exported plan images to your photo library.</string>
     <key>NSPrincipalClass</key><string>NSApplication</string>
     <key>UILaunchScreen</key><dict/>
     <key>UISupportedInterfaceOrientations</key><array>

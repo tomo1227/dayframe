@@ -401,14 +401,30 @@ final class DayframeUITests: XCTestCase {
     XCTAssertTrue(editor.waitForExistence(timeout: 5))
     XCTAssertTrue((editor.value as? String)?.contains("- [x] Read a book") == true)
     activate(app.buttons["export-image"])
-    XCTAssertTrue(app.buttons["Save PNG"].waitForExistence(timeout: 5))
+    let saveImage = app.buttons["save-story-image"]
+    XCTAssertTrue(saveImage.waitForExistence(timeout: 5))
     let enabled = NSPredicate(format: "enabled == true")
-    expectation(for: enabled, evaluatedWith: app.buttons["Save PNG"])
+    expectation(for: enabled, evaluatedWith: saveImage)
     waitForExpectations(timeout: 10)
     let attachment = XCTAttachment(screenshot: app.screenshot())
     attachment.name = "Dayframe export"
     attachment.lifetime = .keepAlways
     add(attachment)
+    #if os(iOS)
+      saveImage.tap()
+      let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+      let allow = springboard.alerts.buttons["kTCCServicePhotosAdd-allow-button"].firstMatch
+      if allow.waitForExistence(timeout: 3) { allow.tap() }
+      let saved = app.alerts["Saved to Photos"]
+      guard saved.waitForExistence(timeout: 10) else {
+        let alerts = app.alerts.allElementsBoundByIndex.map(\.label)
+        XCTFail("Expected photo save to finish. Alerts: \(alerts)")
+        return
+      }
+      saved.buttons["OK"].tap()
+      expectation(for: enabled, evaluatedWith: saveImage)
+      waitForExpectations(timeout: 5)
+    #endif
   }
 
   func testSamplePlanWithLargeText() {
