@@ -12,7 +12,6 @@ struct DayWorkspace: View {
   @State private var editingSection: PlanSection?
   @State private var showingExport = false
   @State private var showingError = false
-  @State private var showingRecovery = false
 
   init(record: DayRecord, context: ModelContext) {
     _session = State(initialValue: EditorSession(record: record, context: context))
@@ -48,15 +47,13 @@ struct DayWorkspace: View {
         #if os(iOS)
           ToolbarOverflowMenu {
             WorkspaceActions(
-              session: session, addSection: addSection, editSection: editSection,
-              showRecovery: showRecovery)
+              session: session, addSection: addSection, editSection: editSection)
           }
         #else
           ToolbarItem {
             Menu("Plan actions", systemImage: "ellipsis") {
               WorkspaceActions(
-                session: session, addSection: addSection, editSection: editSection,
-                showRecovery: showRecovery)
+                session: session, addSection: addSection, editSection: editSection)
             }
           }
         #endif
@@ -69,7 +66,6 @@ struct DayWorkspace: View {
       .sheet(isPresented: $showingExport) {
         ExportView(plan: session.plan, markdown: session.markdown)
       }
-      .sheet(isPresented: $showingRecovery) { RecoveryView(session: session) }
       .alert("Unable to complete action", isPresented: $showingError) {
       } message: {
         Text(session.error ?? "")
@@ -102,5 +98,4 @@ struct DayWorkspace: View {
     session.save()
     showingExport = true
   }
-  private func showRecovery() { showingRecovery = true }
 }

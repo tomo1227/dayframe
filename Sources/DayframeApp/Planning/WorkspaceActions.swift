@@ -7,7 +7,6 @@ struct WorkspaceActions: View {
   let session: EditorSession
   let addSection: () -> Void
   let editSection: (PlanSection) -> Void
-  let showRecovery: () -> Void
 
   var body: some View {
     Button("New section", systemImage: "text.badge.plus", action: addSection)
@@ -34,6 +33,5 @@ struct WorkspaceActions: View {
         }
       }
     }
-    Button("Recovered drafts", systemImage: "clock.arrow.circlepath", action: showRecovery)
   }
 }

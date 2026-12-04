@@ -48,7 +48,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertEqual(notes.value as? String, "Bring a charger\nhttps://")
     }
 
-    func testPlanActionsOmitMarkdownFileActionsManualSaveAndAppearance() {
+    func testPlanActionsOmitRemovedItems() {
       let app = XCUIApplication()
       app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
       app.launch()
@@ -56,7 +56,8 @@ final class DayframeUITests: XCTestCase {
 
       app.buttons["TopOverflowBarButtonItem"].tap()
       XCTAssertTrue(app.buttons["Template"].waitForExistence(timeout: 5))
-      for label in ["Import Markdown", "Export Markdown", "Save", "Appearance"] {
+      for label in ["Import Markdown", "Export Markdown", "Save", "Appearance", "Recovered drafts"]
+      {
         XCTAssertFalse(app.buttons[label].exists, label)
       }
     }
