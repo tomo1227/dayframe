@@ -22,13 +22,13 @@ enum PlanDraftTemplate: String, CaseIterable, Identifiable {
     case .work: sections = ["Priorities", "Meetings", "Follow-up"]
     case .example:
       return """
-        ## Morning
+        ## 朝
         - [x] 07:00 起床
         - [ ] 07:30 朝のストレッチ
           体をほぐして、一日をゆっくり始める
         - [ ] 08:00 読書
 
-        ## Work
+        ## 仕事
         - [ ] 09:00 プルリクエストをレビュー
         - [ ] 10:00 チームミーティング
           今日の優先事項を共有する
@@ -36,7 +36,7 @@ enum PlanDraftTemplate: String, CaseIterable, Identifiable {
         - [ ] 16:00 ドキュメントを整理
         - 気になったアイデアをメモする
 
-        ## Evening
+        ## 夜
         - [ ] 18:00 ボルダリング
         - [ ] 20:00 夕食
         - [ ] 22:00 一日を振り返る

@@ -12,7 +12,10 @@ build: icons
 	cp dayframe/Info.plist "$(APP)/Contents/Info.plist"
 	/usr/libexec/PlistBuddy -c 'Set :CFBundleExecutable Dayframe' "$(APP)/Contents/Info.plist"
 	/usr/libexec/PlistBuddy -c 'Set :CFBundleIdentifier app.dayframe.Dayframe' "$(APP)/Contents/Info.plist"
-	cp -R Resources/en.lproj Resources/ja.lproj Resources/Example.md "$(APP)/Contents/Resources/"
+	/usr/libexec/PlistBuddy -c 'Set :CFBundleDevelopmentRegion ja' "$(APP)/Contents/Info.plist"
+	rm -f "$(APP)/Contents/Resources/en.lproj/InfoPlist.strings" "$(APP)/Contents/Resources/en.lproj/Localizable.strings"
+	if test -d "$(APP)/Contents/Resources/en.lproj"; then rmdir "$(APP)/Contents/Resources/en.lproj"; fi
+	cp -R Resources/ja.lproj Resources/Example.md "$(APP)/Contents/Resources/"
 	cp .build/Dayframe.icns "$(APP)/Contents/Resources/Dayframe.icns"
 	/usr/libexec/PlistBuddy -c 'Add :CFBundleIconFile string Dayframe.icns' "$(APP)/Contents/Info.plist"
 	cp "$$(swift build --configuration $(CONFIGURATION) --show-bin-path)/DayframeDesktop" "$(APP)/Contents/MacOS/Dayframe"

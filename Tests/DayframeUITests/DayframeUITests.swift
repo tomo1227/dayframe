@@ -3,16 +3,28 @@ import XCTest
 @MainActor
 final class DayframeUITests: XCTestCase {
   private static func planDateLabel(_ date: Date) -> String {
-    let locale = Locale(identifier: "en_US")
+    let locale = Locale(identifier: "ja_JP")
     let weekday = date.formatted(.dateTime.weekday(.abbreviated).locale(locale))
     let numericDate = date.formatted(Date.FormatStyle(date: .numeric).locale(locale))
     return "\(numericDate)(\(weekday))"
   }
 
   #if os(iOS)
+    func testUnsupportedLanguageFallsBackToJapanese() {
+      let app = XCUIApplication()
+      app.launchArguments = [
+        "--ui-testing", "--sample-plan", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+      ]
+      app.launch()
+
+      XCTAssertTrue(app.progressIndicators["完了率"].waitForExistence(timeout: 10))
+      XCTAssertTrue(app.staticTexts["完了"].exists)
+      XCTAssertFalse(app.progressIndicators["Completion"].exists)
+    }
+
     func testLaunchOverlayDisappearsAndDoesNotReplayOnForeground() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]
       app.launch()
 
       let overlay = app.otherElements["launch-overlay"]
@@ -27,16 +39,16 @@ final class DayframeUITests: XCTestCase {
 
     func testSelectionHidesTaskSwipeAndContextActionsUntilDone() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]
       app.launch()
 
       let select = app.buttons["select-tasks"]
       XCTAssertTrue(select.waitForExistence(timeout: 10))
       select.tap()
-      let task = app.buttons["Select task, Morning routine"].firstMatch
+      let task = app.buttons["タスクを選択, Morning routine"].firstMatch
       XCTAssertTrue(task.waitForExistence(timeout: 5))
-      let edit = app.descendants(matching: .any)["Edit task"].firstMatch
-      let delete = app.descendants(matching: .any)["Delete task"].firstMatch
+      let edit = app.descendants(matching: .any)["タスクを編集"].firstMatch
+      let delete = app.descendants(matching: .any)["タスクを削除"].firstMatch
 
       let start = app.coordinate(withNormalizedOffset: .zero)
         .withOffset(CGVector(dx: 100, dy: task.frame.midY - app.frame.minY + 12))
@@ -47,7 +59,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertFalse(delete.exists)
       end.press(forDuration: 1)
       XCTAssertFalse(edit.exists)
-      XCTAssertTrue(task.exists)
+      XCTAssertTrue(task.exists || app.buttons["タスクの選択を解除, Morning routine"].exists)
 
       app.buttons["done-selecting"].tap()
       start.press(forDuration: 0, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
@@ -56,17 +68,17 @@ final class DayframeUITests: XCTestCase {
 
     func testNewTaskAndMarkdownEndSelection() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]
       app.launch()
 
       let select = app.buttons["select-tasks"]
       XCTAssertTrue(select.waitForExistence(timeout: 10))
       select.tap()
-      app.buttons["Select task, Morning routine"].firstMatch.tap()
+      app.buttons["タスクを選択, Morning routine"].firstMatch.tap()
       XCTAssertTrue(app.buttons["delete-selected-tasks"].exists)
       app.buttons["new-task"].tap()
       XCTAssertTrue(app.textFields["task-title"].waitForExistence(timeout: 5))
-      app.buttons["Cancel"].tap()
+      app.buttons["キャンセル"].tap()
       XCTAssertTrue(select.waitForExistence(timeout: 5))
       XCTAssertFalse(app.buttons["delete-selected-tasks"].exists)
 
@@ -78,10 +90,10 @@ final class DayframeUITests: XCTestCase {
 
     func testTwoFingerTapTogglesBetweenPlanAndMarkdown() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]
       app.launch()
 
-      let completion = app.progressIndicators["Completion"]
+      let completion = app.progressIndicators["完了率"]
       XCTAssertTrue(completion.waitForExistence(timeout: 10))
       completion.twoFingerTap()
       XCTAssertTrue(app.textViews["markdown-editor"].waitForExistence(timeout: 5))
@@ -95,14 +107,14 @@ final class DayframeUITests: XCTestCase {
       let app = XCUIApplication()
       app.launchArguments = [
         "--ui-testing", "--task-with-attachment",
-        "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
       ]
       app.launch()
 
       let task = app.buttons.matching(
         NSPredicate(
           format: "label == %@ AND identifier != %@",
-          "Open task details, Pack lunch", "task-completion-Pack lunch")
+          "タスクの詳細を開く, Pack lunch", "task-completion-Pack lunch")
       ).firstMatch
       XCTAssertTrue(task.waitForExistence(timeout: 10))
       task.tap()
@@ -111,9 +123,9 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(notes.waitForExistence(timeout: 5))
       XCTAssertEqual(notes.value as? String, "Bring a charger")
       XCTAssertTrue(app.staticTexts["photo.png"].exists)
-      XCTAssertTrue(app.buttons["Add image"].exists)
+      XCTAssertTrue(app.buttons["画像を追加"].exists)
 
-      app.buttons["Add link"].tap()
+      app.buttons["リンクを追加"].tap()
       let linkField = app.textFields.matching(
         NSPredicate(format: "identifier BEGINSWITH %@", "task-detail-link-")
       ).firstMatch
@@ -124,7 +136,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertEqual(notes.value as? String, "Bring a charger")
       XCTAssertTrue(app.staticTexts["photo.png"].exists)
 
-      app.buttons["Save"].tap()
+      app.buttons["保存"].tap()
       XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
       XCTAssertTrue(
         app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.com"))
@@ -134,29 +146,29 @@ final class DayframeUITests: XCTestCase {
       XCTAssertEqual(notes.value as? String, "Bring a charger")
       XCTAssertTrue(app.staticTexts["photo.png"].exists)
 
-      app.buttons["Remove image"].tap()
+      app.buttons["画像を削除"].tap()
       XCTAssertFalse(app.staticTexts["photo.png"].exists)
       XCTAssertEqual(notes.value as? String, "Bring a charger")
       XCTAssertTrue(
         app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.com"))
           .firstMatch.exists)
 
-      app.buttons["Add link"].tap()
+      app.buttons["リンクを追加"].tap()
       let secondLink = app.textFields["task-detail-link-1"]
       XCTAssertTrue(secondLink.waitForExistence(timeout: 5))
       secondLink.tap()
       secondLink.typeText("https://example.org")
-      app.buttons["Remove link"].firstMatch.tap()
-      let removal = app.alerts["Remove this link?"]
+      app.buttons["リンクを削除"].firstMatch.tap()
+      let removal = app.alerts["このリンクを削除しますか？"]
       XCTAssertTrue(removal.waitForExistence(timeout: 5))
-      removal.buttons["Cancel"].tap()
+      removal.buttons["キャンセル"].tap()
       XCTAssertEqual(linkField.value as? String, "https://example.com")
       XCTAssertEqual(secondLink.value as? String, "https://example.org")
-      app.buttons["Remove link"].firstMatch.tap()
+      app.buttons["リンクを削除"].firstMatch.tap()
       XCTAssertTrue(removal.waitForExistence(timeout: 5))
-      removal.buttons["Remove link"].tap()
+      removal.buttons["リンクを削除"].tap()
       XCTAssertEqual(linkField.value as? String, "https://example.org")
-      app.buttons["Save"].tap()
+      app.buttons["保存"].tap()
       XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
       XCTAssertTrue(
         app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.org"))
@@ -168,10 +180,10 @@ final class DayframeUITests: XCTestCase {
       task.tap()
       XCTAssertTrue(notes.waitForExistence(timeout: 5))
       XCTAssertEqual(notes.value as? String, "Bring a charger")
-      app.buttons["Remove link"].tap()
+      app.buttons["リンクを削除"].tap()
       XCTAssertTrue(removal.waitForExistence(timeout: 5))
-      removal.buttons["Remove link"].tap()
-      app.buttons["Save"].tap()
+      removal.buttons["リンクを削除"].tap()
+      app.buttons["保存"].tap()
       XCTAssertTrue(notes.waitForNonExistence(timeout: 5))
       XCTAssertFalse(
         app.links.matching(NSPredicate(format: "label CONTAINS %@", "example.org"))
@@ -182,31 +194,31 @@ final class DayframeUITests: XCTestCase {
       let app = XCUIApplication()
       app.launchArguments = [
         "--ui-testing", "--task-with-attachment",
-        "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
       ]
       app.launch()
-      let task = app.buttons["Open task details, Pack lunch"]
+      let task = app.buttons["タスクの詳細を開く, Pack lunch"]
       XCTAssertTrue(task.waitForExistence(timeout: 10))
       task.tap()
-      app.buttons["Add link"].tap()
+      app.buttons["リンクを追加"].tap()
 
       let link = app.textFields["task-detail-link-0"]
       XCTAssertTrue(link.waitForExistence(timeout: 5))
-      XCTAssertFalse(app.buttons["Save"].isEnabled)
+      XCTAssertFalse(app.buttons["保存"].isEnabled)
       link.tap()
       link.typeText("not a link")
       let error = app.staticTexts["task-link-error-0"]
       XCTAssertTrue(error.waitForExistence(timeout: 5))
-      XCTAssertFalse(app.buttons["Save"].isEnabled)
-      app.buttons["Add link"].tap()
+      XCTAssertFalse(app.buttons["保存"].isEnabled)
+      app.buttons["リンクを追加"].tap()
       XCTAssertFalse(app.textFields["task-detail-link-1"].exists)
 
       link.tap()
       link.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "not a link".count))
       link.typeText("example.com")
       XCTAssertTrue(error.waitForNonExistence(timeout: 5))
-      XCTAssertTrue(app.buttons["Save"].isEnabled)
-      app.buttons["Save"].tap()
+      XCTAssertTrue(app.buttons["保存"].isEnabled)
+      app.buttons["保存"].tap()
       XCTAssertTrue(link.waitForNonExistence(timeout: 5))
       XCTAssertTrue(
         app.links.matching(NSPredicate(format: "label CONTAINS %@", "https://example.com"))
@@ -215,13 +227,13 @@ final class DayframeUITests: XCTestCase {
 
     func testTaskDetailCanChangeSection() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]
       app.launch()
 
       let task = app.buttons.matching(
         NSPredicate(
           format: "label == %@ AND identifier != %@",
-          "Open task details, Morning routine", "task-completion-Morning routine")
+          "タスクの詳細を開く, Morning routine", "task-completion-Morning routine")
       ).firstMatch
       XCTAssertTrue(task.waitForExistence(timeout: 10))
       task.tap()
@@ -236,10 +248,10 @@ final class DayframeUITests: XCTestCase {
       workOption.tap()
       XCTAssertTrue(sectionPicker.label.contains("Work"))
 
-      app.buttons["Save"].tap()
+      app.buttons["保存"].tap()
       XCTAssertTrue(sectionPicker.waitForNonExistence(timeout: 5))
 
-      let updatedTask = app.buttons["Open task details, Morning routine"]
+      let updatedTask = app.buttons["タスクの詳細を開く, Morning routine"]
       for _ in 0..<4 where !updatedTask.isHittable { app.swipeUp() }
       XCTAssertTrue(updatedTask.waitForExistence(timeout: 5))
       updatedTask.tap()
@@ -251,31 +263,30 @@ final class DayframeUITests: XCTestCase {
 
     func testPlanActionsOmitRemovedItems() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
       app.launch()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 10))
 
       app.buttons["plan-actions"].tap()
-      XCTAssertTrue(app.buttons["Template"].waitForExistence(timeout: 5))
-      for label in ["Import Markdown", "Export Markdown", "Save", "Appearance", "Recovered drafts"]
-      {
+      XCTAssertTrue(app.buttons["テンプレート"].waitForExistence(timeout: 5))
+      for label in ["Import Markdown", "Export Markdown", "保存", "Appearance", "Recovered drafts"] {
         XCTAssertFalse(app.buttons[label].exists, label)
       }
     }
 
     func testOpeningPlanActionsEndsSelectionWithoutChoosingAnAction() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]
       app.launch()
 
       let select = app.buttons["select-tasks"]
       XCTAssertTrue(select.waitForExistence(timeout: 10))
       select.tap()
-      app.buttons["Select task, Morning routine"].firstMatch.tap()
+      app.buttons["タスクを選択, Morning routine"].firstMatch.tap()
       XCTAssertTrue(app.buttons["delete-selected-tasks"].exists)
 
       app.buttons["plan-actions"].tap()
-      let newSection = app.buttons["New section"]
+      let newSection = app.buttons["セクションを追加"]
       XCTAssertTrue(newSection.waitForExistence(timeout: 5))
       app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
       XCTAssertTrue(newSection.waitForNonExistence(timeout: 5))
@@ -285,13 +296,13 @@ final class DayframeUITests: XCTestCase {
       app.buttons["plan-actions"].tap()
       XCTAssertTrue(newSection.waitForExistence(timeout: 5))
       newSection.tap()
-      XCTAssertTrue(app.textFields["Section name"].waitForExistence(timeout: 5))
+      XCTAssertTrue(app.textFields["セクション名"].waitForExistence(timeout: 5))
     }
 
     func testMarkdownOmitsDateHeadingFromEditableMarkdown() throws {
       let app = XCUIApplication()
       app.launchArguments = [
-        "--ui-testing", "--headerless-plan", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        "--ui-testing", "--headerless-plan", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
       ]
       app.launch()
 
@@ -307,13 +318,13 @@ final class DayframeUITests: XCTestCase {
           "# \(Date.now.formatted(Date.ISO8601FormatStyle(timeZone: .current).year().month().day()))"
         ), value)
 
-      app.segmentedControls.buttons["Plan"].tap()
+      app.segmentedControls.buttons["プラン"].tap()
       XCTAssertTrue(app.buttons["task-completion-Pack lunch"].waitForExistence(timeout: 5))
     }
 
     func testMarkdownKeyboardInsertsSingleFenceAndSymbolsAtCursor() throws {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
       app.launch()
 
       let markdown = app.segmentedControls.buttons["Markdown"]
@@ -347,14 +358,14 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(value.hasPrefix("# "), value)
       XCTAssertTrue(value.contains(expected), value)
       XCTAssertEqual(value.components(separatedBy: "```").count, 2)
-      app.segmentedControls.buttons["Plan"].tap()
+      app.segmentedControls.buttons["プラン"].tap()
       XCTAssertTrue(heading.waitForNonExistence(timeout: 5))
     }
 
     func testNewPlanUsesPreferredTemplateAndExportHasIndependentSizeControls() {
       let app = XCUIApplication()
       app.launchArguments = [
-        "--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        "--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
         "-newPlanTemplate", "daily",
       ]
       app.launch()
@@ -363,7 +374,7 @@ final class DayframeUITests: XCTestCase {
       markdown.tap()
       let editor = app.textViews["markdown-editor"]
       XCTAssertTrue(editor.waitForExistence(timeout: 5))
-      let templateBody = "## Morning\n\n## Afternoon\n\n## Evening"
+      let templateBody = "## 朝\n\n## 昼\n\n## 夜"
       XCTAssertTrue((editor.value as? String)?.contains(templateBody) == true)
       app.buttons["export-image"].tap()
       let taskSize = app.sliders["story-task-text-size"]
@@ -391,7 +402,7 @@ final class DayframeUITests: XCTestCase {
     func testSelectingPreferredTemplateReplacesSavedPlan() throws {
       let app = XCUIApplication()
       app.launchArguments = [
-        "--ui-testing", "--headerless-plan", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        "--ui-testing", "--headerless-plan", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
         "-newPlanTemplate", "daily",
       ]
       app.launch()
@@ -404,20 +415,28 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue((editor.value as? String)?.contains("Pack lunch") == true)
 
       app.buttons["plan-actions"].tap()
-      let templates = app.buttons["Template"]
+      let templates = app.buttons["テンプレート"]
       XCTAssertTrue(templates.waitForExistence(timeout: 5))
       templates.tap()
-      let daily = app.buttons["Morning, afternoon, evening"]
+      let daily = app.buttons["朝・昼・夜"]
       XCTAssertTrue(daily.waitForExistence(timeout: 5))
       daily.tap()
       XCTAssertEqual(
         try XCTUnwrap(editor.value as? String),
-        "## Morning\n\n## Afternoon\n\n## Evening\n")
+        "## 朝\n\n## 昼\n\n## 夜\n")
+
+      app.buttons["plan-actions"].tap()
+      app.buttons["テンプレート"].tap()
+      app.buttons["一日のサンプル"].tap()
+      let example = try XCTUnwrap(editor.value as? String)
+      XCTAssertTrue(example.contains("## 朝"))
+      XCTAssertTrue(example.contains("## 仕事"))
+      XCTAssertTrue(example.contains("## 夜"))
     }
 
     func testMarkdownShortcutsInsertDatesAndTaskSyntax() throws {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
       app.launch()
       let markdown = app.segmentedControls.buttons["Markdown"]
       XCTAssertTrue(markdown.waitForExistence(timeout: 10))
@@ -461,7 +480,7 @@ final class DayframeUITests: XCTestCase {
 
     func testCalendarWheelBrowsesWithoutOpeningPlan() throws {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
       app.launch()
       let newTask = app.buttons["new-task"]
       XCTAssertTrue(newTask.waitForExistence(timeout: 10))
@@ -472,8 +491,11 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 5))
       let calendar = Calendar(identifier: .gregorian)
       let targetDate = try XCTUnwrap(calendar.date(byAdding: .year, value: 1, to: .now))
-      let targetYear = String(calendar.component(.year, from: targetDate))
-      let yearWheel = try XCTUnwrap(app.pickerWheels.allElementsBoundByIndex.last)
+      let targetYear = "\(calendar.component(.year, from: targetDate))年"
+      let yearWheel = app.pickerWheels.matching(
+        NSPredicate(format: "value ENDSWITH %@", "年")
+      ).firstMatch
+      XCTAssertTrue(yearWheel.waitForExistence(timeout: 5))
       yearWheel.adjust(toPickerWheelValue: targetYear)
       XCTAssertTrue(yearWheel.exists)
       XCTAssertFalse(newTask.exists)
@@ -485,12 +507,12 @@ final class DayframeUITests: XCTestCase {
       day.tap()
       XCTAssertTrue(newTask.waitForExistence(timeout: 5))
       let dateLabel = Self.planDateLabel(targetDate)
-      XCTAssertTrue(app.staticTexts[dateLabel].exists)
+      XCTAssertTrue(app.staticTexts[dateLabel].exists, app.debugDescription)
     }
 
     func testCalendarSwipesBrowseOneMonthWithoutOpeningPlan() throws {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
       app.launch()
       let newTask = app.buttons["new-task"]
       XCTAssertTrue(newTask.waitForExistence(timeout: 10))
@@ -517,17 +539,17 @@ final class DayframeUITests: XCTestCase {
       XCTAssertFalse(newTask.exists)
       currentDay.tap()
       XCTAssertTrue(newTask.waitForExistence(timeout: 5))
-      XCTAssertTrue(app.staticTexts[Self.planDateLabel(currentMonth)].exists)
+      XCTAssertTrue(app.staticTexts[Self.planDateLabel(currentMonth)].exists, app.debugDescription)
     }
 
     func testCalendarSelectionOpensPlanWithoutListingEmptyDays() throws {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
       app.launch()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 10))
       let back = app.navigationBars.buttons.firstMatch
       back.tap()
-      let todayButton = app.buttons["Today"]
+      let todayButton = app.buttons["今日"]
       XCTAssertTrue(todayButton.waitForExistence(timeout: 5))
       XCTAssertLessThan(todayButton.frame.width, app.frame.width / 2)
       XCTAssertLessThanOrEqual(todayButton.frame.height, 44)
@@ -539,16 +561,16 @@ final class DayframeUITests: XCTestCase {
         Date.ISO8601FormatStyle(timeZone: .current).year().month().day())
       let dayButton = app.buttons["calendar-day-\(dayID)"]
       XCTAssertTrue(dayButton.waitForExistence(timeout: 5))
-      app.buttons["Next month"].tap()
+      app.buttons["次の月"].tap()
       XCTAssertFalse(dayButton.exists)
-      app.buttons["Previous month"].tap()
+      app.buttons["前の月"].tap()
       XCTAssertTrue(dayButton.waitForExistence(timeout: 5))
       dayButton.tap()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 5))
       let dateLabel = Self.planDateLabel(otherDay)
-      XCTAssertTrue(app.staticTexts[dateLabel].exists)
+      XCTAssertTrue(app.staticTexts[dateLabel].exists, app.debugDescription)
       back.tap()
-      XCTAssertTrue(app.buttons["Today"].waitForExistence(timeout: 5))
+      XCTAssertTrue(app.buttons["今日"].waitForExistence(timeout: 5))
       let savedRows = app.buttons.matching(
         NSPredicate(format: "identifier BEGINSWITH 'saved-day-'"))
       XCTAssertEqual(savedRows.count, 0)
@@ -556,7 +578,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(dayButton.isSelected)
       dayButton.tap()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 5))
-      XCTAssertTrue(app.staticTexts[dateLabel].exists)
+      XCTAssertTrue(app.staticTexts[dateLabel].exists, app.debugDescription)
       back.tap()
       todayButton.tap()
       XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 5))
@@ -569,7 +591,7 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(field.waitForExistence(timeout: 5))
       field.tap()
       field.typeText("Saved plan")
-      app.buttons["Save"].tap()
+      app.buttons["保存"].tap()
       back.tap()
       XCTAssertTrue(savedRows.firstMatch.waitForExistence(timeout: 5))
       XCTAssertEqual(savedRows.count, 1)
@@ -579,7 +601,7 @@ final class DayframeUITests: XCTestCase {
   #if os(iOS)
     func testAddTaskWithTimeWheel() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
       app.launch()
       let addButton = app.buttons["new-task"]
       XCTAssertTrue(addButton.waitForExistence(timeout: 10))
@@ -588,13 +610,15 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(title.waitForExistence(timeout: 5))
       XCTAssertFalse(app.pickerWheels.firstMatch.exists)
       app.switches["task-set-time"].switches.firstMatch.tap()
-      let minutes = app.pickerWheels.element(boundBy: 1)
+      let minutes = app.pickerWheels.matching(
+        NSPredicate(format: "value ENDSWITH %@", "分")
+      ).firstMatch
       XCTAssertTrue(minutes.waitForExistence(timeout: 5))
       minutes.swipeUp(velocity: .slow)
 
       title.tap()
       title.typeText("Timed task")
-      app.buttons["Save"].tap()
+      app.buttons["保存"].tap()
       if app.segmentedControls.buttons["Markdown"].exists {
         app.segmentedControls.buttons["Markdown"].tap()
       }
@@ -602,13 +626,14 @@ final class DayframeUITests: XCTestCase {
       XCTAssertTrue(editor.waitForExistence(timeout: 5))
       let markdown = editor.value as? String ?? ""
       XCTAssertNotNil(
-        markdown.range(of: #"09:(?!00)[0-5][0-9] Timed task"#, options: .regularExpression))
+        markdown.range(of: #"09:(?!00)[0-5][0-9] Timed task"#, options: .regularExpression),
+        markdown)
     }
   #endif
 
   func testAddCompleteAndPreviewExport() {
     let app = XCUIApplication()
-    app.launchArguments = ["--ui-testing", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+    app.launchArguments = ["--ui-testing", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP"]
     app.launch()
     #if os(macOS)
       if !app.windows.firstMatch.waitForExistence(timeout: 2) {
@@ -623,7 +648,7 @@ final class DayframeUITests: XCTestCase {
     XCTAssertTrue(field.waitForExistence(timeout: 5))
     activate(field)
     field.typeText("Read a book")
-    activate(app.buttons["Save"])
+    activate(app.buttons["保存"])
     let completion = app.buttons["task-completion-Read a book"]
     XCTAssertTrue(completion.waitForExistence(timeout: 5))
     XCTAssertGreaterThanOrEqual(completion.frame.width, 52)
@@ -666,7 +691,7 @@ final class DayframeUITests: XCTestCase {
       let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
       let allow = springboard.alerts.buttons["kTCCServicePhotosAdd-allow-button"].firstMatch
       if allow.waitForExistence(timeout: 3) { allow.tap() }
-      let saved = app.alerts["Saved to Photos"]
+      let saved = app.alerts["写真に保存しました"]
       guard saved.waitForExistence(timeout: 10) else {
         let alerts = app.alerts.allElementsBoundByIndex.map(\.label)
         XCTFail("Expected photo save to finish. Alerts: \(alerts)")
@@ -681,7 +706,7 @@ final class DayframeUITests: XCTestCase {
   #if os(macOS)
     func testMacFullscreenPreviewAndTextSizeReset() {
       let app = XCUIApplication()
-      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(en)"]
+      app.launchArguments = ["--ui-testing", "--sample-plan", "-AppleLanguages", "(ja)"]
       app.launch()
       let export = app.buttons["export-image"]
       XCTAssertTrue(export.waitForExistence(timeout: 10))
