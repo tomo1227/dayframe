@@ -96,7 +96,9 @@ final class EditorSession {
     save()
   }
 
-  func delete(_ tasks: [PlanTask]) {
+  func delete(taskIDs: Set<UUID>) {
+    reparse()
+    let tasks = plan.tasks.filter { taskIDs.contains($0.id) }
     guard !tasks.isEmpty else { return }
     setMarkdown(MarkdownEditing.deletingTasks(tasks, in: markdown))
     save()

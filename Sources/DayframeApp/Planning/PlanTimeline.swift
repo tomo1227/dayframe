@@ -2,8 +2,6 @@ import DayframeCore
 import SwiftUI
 
 struct PlanTimeline: View {
-  @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.locale) private var locale
   let session: EditorSession
   let edit: (PlanTask) -> Void
   let openDetail: (PlanTask) -> Void
@@ -40,28 +38,9 @@ struct PlanTimeline: View {
     )
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 12) {
-        let weekday = plan.date.formatted(
-          .dateTime.weekday(.abbreviated).locale(locale))
-        let numericDate = plan.date.formatted(
-          Date.FormatStyle(date: .numeric).locale(locale))
-        Text(verbatim: "\(numericDate)(\(weekday))")
-          .font(DayframeStyle.japaneseHeading(size: 34, relativeTo: .largeTitle))
-          .foregroundStyle(DayframeStyle.ink(in: colorScheme))
-        ProgressView(value: plan.progress)
-          .progressViewStyle(RailProgressStyle())
-          .accessibilityLabel("Completion")
-          .padding(.vertical, 4)  // breathing room around the 10pt capsule.
-        HStack(spacing: 4) {
-          Text("\(plan.completedCount)")
-            .font(.callout.weight(.semibold)).monospacedDigit()
-            .foregroundStyle(DayframeStyle.accent(in: colorScheme))
-          Text("/")
-          Text("\(plan.tasks.count)")
-            .font(.callout).monospacedDigit()
-          Text("completed")
-        }
-        .font(.callout)
-        .foregroundStyle(.secondary)
+        PlanDayHeader(
+          date: plan.date, completedCount: plan.completedCount,
+          taskCount: plan.tasks.count, progress: plan.progress)
         if plan.tasks.isEmpty {
           ContentUnavailableView("An open day", systemImage: "sun.max", description: Text(""))
         }
@@ -193,25 +172,5 @@ struct PlanTimeline: View {
 
   private func groupOf(_ task: PlanTask) -> String {
     task.scheduledTime == nil ? "untimed" : "timed"
-  }
-}
-
-/// A rounded 10pt capsule of 藍 over a rail-colored track. The capsule is the
-/// one loud element of the plan screen — everything else stays quiet around it.
-private struct RailProgressStyle: ProgressViewStyle {
-  @Environment(\.colorScheme) private var scheme
-
-  func makeBody(configuration: Configuration) -> some View {
-    GeometryReader { proxy in
-      ZStack(alignment: .leading) {
-        Capsule()
-          .fill(DayframeStyle.rail(in: scheme).opacity(0.4))
-        Capsule()
-          .fill(DayframeStyle.accent(in: scheme))
-          .frame(width: max(10, proxy.size.width * (configuration.fractionCompleted ?? 0)))
-      }
-    }
-    .frame(height: 10)
-    .frame(maxWidth: .infinity)
   }
 }

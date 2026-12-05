@@ -1,4 +1,3 @@
-import DayframeExport
 import SwiftUI
 
 /// Design tokens for the "まんまる手帳" system.
@@ -19,12 +18,22 @@ enum DayframeStyle {
       : Color(red: 0.22, green: 0.42, blue: 0.75)  // #386BBF
   }
 
-  /// 蜜柑 — warm mandarin reserved for the current day: today's date text,
-  /// the sidebar dot, and the header's sun. Everything else stays 藍.
+  /// 蜜柑 — warm mandarin for the current day's marks, not for small text.
   static func citrus(in scheme: ColorScheme) -> Color {
     scheme == .dark
       ? Color(red: 1.00, green: 0.66, blue: 0.33)  // #FFA954
       : Color(red: 0.95, green: 0.49, blue: 0.13)  // #F27D21
+  }
+
+  static func citrusInk(in scheme: ColorScheme) -> Color {
+    scheme == .dark ? citrus(in: scheme) : Color(red: 0.54, green: 0.28, blue: 0.10)
+  }
+
+  /// A warmer paper surface reserved for the date and progress.
+  static func dayPaper(in scheme: ColorScheme) -> Color {
+    scheme == .dark
+      ? Color(red: 0.15, green: 0.14, blue: 0.12)  // #26241F
+      : Color(red: 0.97, green: 0.95, blue: 0.91)  // #F7F2E8
   }
 
   /// 墨 — a cool soft black, so 藍 and 蜜柑 read as vivid against it.

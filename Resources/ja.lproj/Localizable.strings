@@ -36,6 +36,9 @@
 "Edit task" = "タスクを編集";
 "Delete task" = "タスクを削除";
 "Delete day" = "日を削除";
+"Delete this task?" = "このタスクを削除しますか？";
+"Delete selected tasks?" = "選択したタスクを削除しますか？";
+"Delete the plan for this day?" = "この日のプランを削除しますか？";
 "New section" = "セクションを追加";
 "Edit section" = "セクションを編集";
 "Save" = "保存";

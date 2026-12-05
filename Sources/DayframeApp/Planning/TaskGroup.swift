@@ -2,6 +2,8 @@ import DayframeCore
 import SwiftUI
 
 struct TaskGroup: View {
+  @Environment(\.colorScheme) private var scheme
+
   let title: String
   /// Identifies this group inside the timeline's reorder container.
   let collectionID: String
@@ -19,8 +21,9 @@ struct TaskGroup: View {
       VStack(alignment: .leading, spacing: 0) {
         Text(title)
           .font(DayframeStyle.japaneseHeading(size: 16, relativeTo: .callout))
-          .foregroundStyle(.secondary)
-          .padding(.top, 24).padding(.bottom, 12)
+          .foregroundStyle(DayframeStyle.ink(in: scheme))
+          .accessibilityAddTraits(.isHeader)
+          .padding(.top, DayframeStyle.spacing).padding(.bottom, 12)
         if tasks.isEmpty && appendTimedTasks != nil {
           Color.clear.frame(height: 44).accessibilityHidden(true)
         }

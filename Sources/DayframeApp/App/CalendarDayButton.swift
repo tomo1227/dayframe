@@ -18,10 +18,11 @@ struct CalendarDayButton: View {
         .fontWeight(isSelected || isToday ? .bold : .regular)
         .foregroundStyle(
           isToday
-            ? AnyShapeStyle(DayframeStyle.citrus(in: colorScheme)) : AnyShapeStyle(.primary)
+            ? AnyShapeStyle(DayframeStyle.citrusInk(in: colorScheme)) : AnyShapeStyle(.primary)
         )
         .minimumScaleFactor(0.6)
         .lineLimit(1)
+        .padding(.vertical, 7)
         .frame(maxWidth: .infinity, minHeight: 44)
         .background {
           // The selected day gets a 藍 wash behind the number; today's
@@ -30,12 +31,15 @@ struct CalendarDayButton: View {
             .fill(DayframeStyle.accent(in: colorScheme).opacity(0.14))
             .opacity(isSelected ? 1 : 0)
         }
-        .overlay {
-          Capsule()
-            .fill(DayframeStyle.accent(in: colorScheme))
-            .frame(width: 4, height: 4)
-            .offset(y: 14)
-            .opacity(isToday && !isSelected ? 1 : 0)
+        .overlay(alignment: .bottom) {
+          if isToday {
+            Circle()
+              .fill(DayframeStyle.citrusInk(in: colorScheme))
+              .frame(width: 4, height: 4)
+              .padding(.bottom, 3)
+              .accessibilityHidden(true)
+              .allowsHitTesting(false)
+          }
         }
         .contentShape(.rect)
     }

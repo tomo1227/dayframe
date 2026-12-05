@@ -3,10 +3,9 @@ import XCTest
 @MainActor
 final class DayframeUITests: XCTestCase {
   private static func planDateLabel(_ date: Date) -> String {
-    let locale = Locale(identifier: "ja_JP")
-    let weekday = date.formatted(.dateTime.weekday(.abbreviated).locale(locale))
-    let numericDate = date.formatted(Date.FormatStyle(date: .numeric).locale(locale))
-    return "\(numericDate)(\(weekday))"
+    date.formatted(
+      .dateTime.year().month(.wide).day().weekday(.abbreviated)
+        .locale(Locale(identifier: "ja_JP")))
   }
 
   #if os(iOS)
@@ -71,9 +70,24 @@ final class DayframeUITests: XCTestCase {
       ]
       app.launch()
 
-      XCTAssertTrue(app.progressIndicators["完了率"].waitForExistence(timeout: 10))
-      XCTAssertTrue(app.staticTexts["完了"].exists)
+      let progress = app.progressIndicators["完了率"]
+      XCTAssertTrue(progress.waitForExistence(timeout: 10))
+      XCTAssertTrue((progress.value as? String)?.hasSuffix(" 完了") == true)
       XCTAssertFalse(app.progressIndicators["Completion"].exists)
+    }
+
+    func testPlanHeaderReportsCompletionCount() {
+      let app = XCUIApplication()
+      app.launchArguments = [
+        "--ui-testing", "--timed-tasks-only", "-AppleLanguages", "(ja)", "-AppleLocale", "ja_JP",
+      ]
+      app.launch()
+
+      let progress = app.progressIndicators["完了率"]
+      XCTAssertTrue(progress.waitForExistence(timeout: 10))
+      XCTAssertEqual(progress.value as? String, "0 / 2 完了")
+      app.buttons["task-completion-Pack lunch"].tap()
+      XCTAssertEqual(progress.value as? String, "1 / 2 完了")
     }
 
     func testLaunchOverlayDisappearsAndDoesNotReplayOnForeground() {
@@ -118,6 +132,91 @@ final class DayframeUITests: XCTestCase {
       app.buttons["done-selecting"].tap()
       start.press(forDuration: 0, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
       XCTAssertTrue(edit.waitForExistence(timeout: 5), app.debugDescription)
+    }
+
+    func testSingleTaskDeletionRequiresConfirmation() {
+      continueAfterFailure = false
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--timed-tasks-only", "-AppleLanguages", "(ja)"]
+      app.launch()
+
+      let task = app.buttons["タスクの詳細を開く, Pack lunch"].firstMatch
+      let otherTask = app.buttons["タスクの詳細を開く, Read a book"].firstMatch
+      XCTAssertTrue(task.waitForExistence(timeout: 10))
+      let confirmation = app.alerts["このタスクを削除しますか？"]
+      for shouldDelete in [false, true] {
+        task.swipeLeft(velocity: .slow)
+        let action = app.buttons["タスクを削除"].firstMatch
+        XCTAssertTrue(action.waitForExistence(timeout: 5), app.debugDescription)
+        action.tap()
+        XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+        XCTAssertTrue(confirmation.staticTexts["Pack lunch"].exists)
+        confirmation.buttons[shouldDelete ? "タスクを削除" : "キャンセル"].tap()
+        if !shouldDelete {
+          XCTAssertTrue(task.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        }
+      }
+      XCTAssertTrue(task.waitForNonExistence(timeout: 5))
+      XCTAssertTrue(otherTask.exists)
+    }
+
+    func testSelectedTasksDeletionRequiresConfirmation() {
+      continueAfterFailure = false
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--timed-tasks-only", "-AppleLanguages", "(ja)"]
+      app.launch()
+
+      let select = app.buttons["select-tasks"]
+      XCTAssertTrue(select.waitForExistence(timeout: 10))
+      select.tap()
+      app.buttons.matching(identifier: "circle").firstMatch.tap()
+      app.buttons.matching(identifier: "circle").firstMatch.tap()
+
+      let action = app.buttons["delete-selected-tasks"]
+      let confirmation = app.alerts["選択したタスクを削除しますか？"]
+      XCTAssertTrue(action.waitForExistence(timeout: 5))
+      action.tap()
+      XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+      confirmation.buttons["キャンセル"].tap()
+      XCTAssertTrue(app.buttons["タスクの選択を解除, Pack lunch"].exists)
+      XCTAssertTrue(app.buttons["タスクの選択を解除, Read a book"].exists)
+
+      action.tap()
+      XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+      confirmation.buttons["2個のタスクを削除"].tap()
+      XCTAssertTrue(select.waitForExistence(timeout: 5))
+      XCTAssertFalse(app.buttons["タスクの詳細を開く, Pack lunch"].exists)
+      XCTAssertFalse(app.buttons["タスクの詳細を開く, Read a book"].exists)
+    }
+
+    func testSavedDayDeletionRequiresConfirmation() {
+      continueAfterFailure = false
+      let app = XCUIApplication()
+      app.launchArguments = ["--ui-testing", "--timed-tasks-only", "-AppleLanguages", "(ja)"]
+      app.launch()
+
+      XCTAssertTrue(app.buttons["new-task"].waitForExistence(timeout: 10))
+      app.navigationBars.buttons.firstMatch.tap()
+      let day = app.buttons.matching(
+        NSPredicate(format: "identifier BEGINSWITH 'saved-day-'")
+      ).firstMatch
+      XCTAssertTrue(day.waitForExistence(timeout: 5))
+
+      day.press(forDuration: 1)
+      let action = app.buttons["日を削除"].firstMatch
+      XCTAssertTrue(action.waitForExistence(timeout: 5), app.debugDescription)
+      action.tap()
+      let confirmation = app.alerts["この日のプランを削除しますか？"]
+      XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+      confirmation.buttons["キャンセル"].tap()
+      XCTAssertTrue(day.wait(for: \.isHittable, toEqual: true, timeout: 5))
+
+      day.swipeLeft(velocity: .slow)
+      XCTAssertTrue(action.waitForExistence(timeout: 5), app.debugDescription)
+      action.tap()
+      XCTAssertTrue(confirmation.waitForExistence(timeout: 5))
+      confirmation.buttons["日を削除"].tap()
+      XCTAssertTrue(day.waitForNonExistence(timeout: 5))
     }
 
     func testNewTaskAndMarkdownEndSelection() {

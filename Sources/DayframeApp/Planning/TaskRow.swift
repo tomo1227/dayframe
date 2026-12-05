@@ -16,6 +16,7 @@ struct TaskRow: View {
   @Environment(\.dynamicTypeSize) private var typeSize
   @ScaledMetric(relativeTo: .callout) private var timeWidth = 56.0
   @ScaledMetric(relativeTo: .callout) private var tickOffset = 20.0
+  @State private var confirmingDeletion = false
   let task: PlanTask
   let sectionTitle: String?
   let session: EditorSession
@@ -76,11 +77,18 @@ struct TaskRow: View {
     }
     .swipeActions {
       if !session.isSelecting {
-        Button("Delete task", systemImage: "trash", role: .destructive, action: delete)
+        Button("Delete task", systemImage: "trash") { confirmingDeletion = true }
           .labelStyle(.iconOnly)
+          .tint(.red)
       }
     }
     .contentShape(Rectangle())
+    .alert("Delete this task?", isPresented: $confirmingDeletion) {
+      Button("Cancel", role: .cancel) {}
+      Button("Delete task", role: .destructive) { session.delete(taskIDs: [task.id]) }
+    } message: {
+      Text(verbatim: task.title)
+    }
   }
 
   /// Replaces the time and completion controls while selection mode is on.
@@ -109,7 +117,6 @@ struct TaskRow: View {
   }
 
   private func editTask() { edit(task) }
-  private func delete() { session.delete([task]) }
   private func activateTask() {
     if session.isSelecting {
       session.toggleSelection(task)

@@ -13,6 +13,7 @@ struct DayWorkspace: View {
   @State private var editingSection: PlanSection?
   @State private var showingExport = false
   @State private var showingError = false
+  @State private var taskIDsToDelete: Set<UUID>?
 
   init(record: DayRecord, context: ModelContext) {
     _session = State(initialValue: EditorSession(record: record, context: context))
@@ -33,10 +34,10 @@ struct DayWorkspace: View {
             if !session.selectedTasks.isEmpty {
               Button(
                 "Delete \(session.selectedTasks.count) tasks",
-                systemImage: "trash",
-                role: .destructive,
-                action: deleteSelected
-              )
+                systemImage: "trash"
+              ) {
+                taskIDsToDelete = Set(session.selectedTasks.map(\.id))
+              }
               .tint(.red)
               .accessibilityIdentifier("delete-selected-tasks")
             }
@@ -62,6 +63,13 @@ struct DayWorkspace: View {
       .sheet(isPresented: $showingExport) {
         ExportView(plan: session.plan, markdown: session.markdown)
       }
+      .alert("Delete selected tasks?", item: $taskIDsToDelete) { taskIDs in
+        Button("Cancel", role: .cancel) {}
+        Button("Delete \(taskIDs.count) tasks", role: .destructive) {
+          session.delete(taskIDs: taskIDs)
+          session.stopSelecting()
+        }
+      }
       .alert("Unable to complete action", isPresented: $showingError) {
       } message: {
         Text(session.error ?? "")
@@ -84,12 +92,6 @@ struct DayWorkspace: View {
     showingPlanActions = true
   }
   private func edit(_ task: PlanTask) { taskDraft = TaskDraft(task: task) }
-  private func deleteSelected() {
-    let tasks = session.selectedTasks
-    guard !tasks.isEmpty else { return }
-    session.delete(tasks)
-    session.stopSelecting()
-  }
   private func addSection() {
     session.stopSelecting()
     editingSection = nil

@@ -4,6 +4,7 @@ import SwiftUI
 struct DaySidebar: View {
   @Environment(\.calendar) private var calendar
   @Environment(\.colorScheme) private var colorScheme
+  @State private var dayToDelete: DayRecord?
   let selectedDate: Date
   let records: [DayRecord]
   let selectDate: @MainActor @Sendable (Date) -> Void
@@ -48,7 +49,7 @@ struct DaySidebar: View {
               if calendar.isDate(record.displayDate(calendar: calendar), inSameDayAs: selectedDate)
               {
                 Image(systemName: "circle.fill").font(.system(size: 6))
-                  .foregroundStyle(DayframeStyle.citrus(in: colorScheme))
+                  .foregroundStyle(DayframeStyle.accent(in: colorScheme))
                   .accessibilityHidden(true)
               }
             }
@@ -58,15 +59,21 @@ struct DaySidebar: View {
           .buttonStyle(.plain)
           .accessibilityIdentifier("saved-day-\(record.dayKey)")
           .contextMenu {
-            Button("Delete day", systemImage: "trash", role: .destructive) { delete(record) }
+            Button("Delete day", systemImage: "trash", role: .destructive) { dayToDelete = record }
           }
           .swipeActions {
-            Button("Delete day", systemImage: "trash", role: .destructive) {
-              delete(record)
+            Button("Delete day", systemImage: "trash") {
+              dayToDelete = record
             }
             .labelStyle(.iconOnly)
             .tint(.red)
           }
+        }
+        .alert("Delete the plan for this day?", item: $dayToDelete) { record in
+          Button("Cancel", role: .cancel) {}
+          Button("Delete day", role: .destructive) { delete(record) }
+        } message: { record in
+          Text(record.displayDate(calendar: calendar), format: .dateTime.year().month().day())
         }
       }
     }
